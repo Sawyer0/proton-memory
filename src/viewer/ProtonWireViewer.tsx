@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { EnergySparkline } from './EnergySparkline';
 import { ViewerHud } from './ViewerHud';
 import { ViewerLegend } from './ViewerLegend';
 import { ViewerWalkthrough } from './ViewerWalkthrough';
 import { buildProtonWireScene } from './sceneBuilder';
+import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import './viewerControls.css';
 import './viewerGuide.css';
 import './viewerResponsive.css';
@@ -142,6 +144,27 @@ export function ProtonWireViewer({
     setFrameIndex(nextIndex);
   }, []);
 
+  const handleStepForward = useCallback(() => {
+    setIsPlaying(false);
+    setFrameIndex((prev) => (prev + 1) % frames.length);
+  }, [frames.length]);
+
+  const handleStepBackward = useCallback(() => {
+    setIsPlaying(false);
+    setFrameIndex((prev) => (prev - 1 + frames.length) % frames.length);
+  }, [frames.length]);
+
+  useKeyboardShortcuts({
+    togglePlay: () => setIsPlaying((v) => !v),
+    stepForward: handleStepForward,
+    stepBackward: handleStepBackward,
+    focusProton: () => {
+      if (activeFrame) controllerRef.current?.applyCameraPreset('proton', activeFrame);
+    },
+    toggleLabels: () => setShowLabels((v) => !v),
+    toggleArrows: () => setShowArrows((v) => !v),
+  });
+
   if (!activeFrame) {
     return (
       <div className="proton-viewer-root" aria-label="Empty 3D viewport">
@@ -157,6 +180,7 @@ export function ProtonWireViewer({
       <div ref={containerRef} className="proton-viewer-canvas" />
       <ViewerHud
         frame={activeFrame}
+        frames={frames}
         frameIndex={safeIndex}
         totalFrames={frames.length}
         showWaterOnlyBadge={showWaterOnlyBadge}

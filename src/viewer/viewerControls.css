@@ -101,8 +101,20 @@
   font-size: 12px;
   line-height: 1.5;
   color: #cbd5e1;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   z-index: 5;
+}
+
+.readout-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.energy-sparkline {
+  margin-top: 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25);
 }
 
 .viewer-controls-right {

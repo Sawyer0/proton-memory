@@ -113,13 +113,7 @@ export function App() {
       <header className="app-header">
         <div>
           <h1 className="app-title">CNT(6,6) Proton-Wire 3D Viewer</h1>
-          <p className="app-subtitle">
-            100% client-side — simulation files never leave your browser
-          </p>
         </div>
-        <span className="state-pill" data-state={state.appState}>
-          State: {state.appState}
-        </span>
       </header>
 
       <input

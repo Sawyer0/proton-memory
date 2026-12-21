@@ -31,15 +31,10 @@ export function SavedSessionsList({
   return (
     <section className="saved-panel" aria-labelledby="saved-sessions-heading">
       <header className="saved-header">
-        <div>
-          <h3 id="saved-sessions-heading">Saved Locally ({sessions.length})</h3>
-          <p className="screen-footnote">
-            Stored in your browser (IndexedDB) — instant reload, never uploaded.
-          </p>
-        </div>
+        <h3 id="saved-sessions-heading">Saved ({sessions.length})</h3>
         {sessions.length >= 2 && (
           <button type="button" className="btn btn-sm" onClick={onClearAll}>
-            Clear all
+            Clear
           </button>
         )}
       </header>
@@ -52,9 +47,7 @@ export function SavedSessionsList({
             <div className="saved-item-body">
               <div className="saved-item-title">{session.title}</div>
               <div className="saved-item-meta">
-                {session.frameCount} frame{session.frameCount === 1 ? '' : 's'} ·{' '}
-                {session.displayMode === 'water_only' ? '49 atoms' : '447 atoms'} ·{' '}
-                {formatSavedTime(session.savedAt)}
+                {session.displayMode === 'water_only' ? '49 atoms' : '447 atoms'} · {formatSavedTime(session.savedAt)}
               </div>
               <div className="saved-badges">
                 {session.hasPartialOverride && (

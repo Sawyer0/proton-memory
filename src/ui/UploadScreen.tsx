@@ -42,30 +42,10 @@ export function UploadScreen({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <h2 id="upload-heading">Drop CNT(6,6) proton-wire files here</h2>
-        <p className="screen-muted">
-          100% browser-side parsing and WebGL visualization. Simulation files never
-          leave your machine.
-        </p>
-
-        <div className="format-badges">
-          <span className="fmt-badge fmt-badge-ok">Accepted: .xyz, .log</span>
-          <span className="fmt-badge fmt-badge-block">Blocked: .chk</span>
-        </div>
-
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={onSelectFilesClick}
-        >
-          Browse simulation files
+        <h2 id="upload-heading">Drop .xyz and .log files here</h2>
+        <button type="button" className="btn btn-primary" onClick={onSelectFilesClick}>
+          Browse
         </button>
-
-        <p className="screen-footnote">
-          Supports single-frame &amp; multi-frame <code>.xyz</code> trajectories and
-          Gaussian 16 <code>.log</code> outputs (9.7–40 MB+). Binary <code>.chk</code>{' '}
-          checkpoint files are rejected immediately before reading.
-        </p>
       </div>
     </section>
   );

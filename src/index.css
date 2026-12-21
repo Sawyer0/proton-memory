@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Sora:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap');
+
 :root {
   color-scheme: dark;
   --bg: #0b0f14;
@@ -9,7 +11,16 @@
   --danger: #f87171;
   --warning: #fbbf24;
   --ok: #34d399;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Option 1: IBM Plex Sans (technical/industrial feel) */
+  --font-ui: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Option 2: Sora (modern, slightly futuristic) */
+  --font-ui-alt: 'Sora', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Headings: Space Grotesk (distinctive, technical) */
+  --font-heading: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Monospace: JetBrains Mono (coordinates, metadata) */
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Default: uncomment one of these to preview */
+  font-family: var(--font-ui);
 }
 
 * {
@@ -45,6 +56,7 @@ body,
 .app-title {
   margin: 0;
   font-size: 1.25rem;
+  font-family: var(--font-heading);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -139,7 +151,7 @@ body,
 .meta-list dd {
   margin: 0;
   color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
 }
 
 .button-row {
