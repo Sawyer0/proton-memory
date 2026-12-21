@@ -1,6 +1,7 @@
 import type {
   DisplayMode,
   SimulationDataset,
+  SortMode,
   ValidationIssue,
   ValidationResult,
 } from '../domain/types';
@@ -76,5 +77,28 @@ export function markValidationOverridden(
     ...validation,
     passed: true,
     overriddenPartial: true,
+  };
+}
+
+export function buildRestoredReadyState(
+  datasets: readonly SimulationDataset[],
+  validation: ValidationResult,
+  displayMode: DisplayMode,
+  sortMode: SortMode,
+  overriddenPartial: boolean,
+): AppMachineState {
+  return {
+    appState: 'ready',
+    pendingFiles: datasets.map((d) => ({ name: d.fileName, size: d.fileSizeBytes })),
+    datasets,
+    displayMode,
+    sortMode,
+    frameIndex: 0,
+    progress: null,
+    validation: { ...validation, overriddenPartial },
+    validationIssues: validation.issues,
+    overriddenPartial,
+    canOverridePartial: false,
+    warningFlags: deriveWarningFlags(validation.issues, overriddenPartial),
   };
 }

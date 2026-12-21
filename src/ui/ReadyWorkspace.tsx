@@ -16,6 +16,11 @@ interface ReadyWorkspaceProps {
   readonly initialSortMode: SortMode | null;
   readonly overriddenPartial: boolean;
   readonly warningFlags: WarningFlags;
+  readonly restoredFromCache: boolean;
+  readonly onSaveSession: (
+    orderedDatasets: readonly SimulationDataset[],
+    sortMode: SortMode,
+  ) => Promise<boolean>;
   readonly onReset: () => void;
   readonly onViewerDisposeReady: (dispose: () => void) => void;
 }
@@ -33,6 +38,8 @@ export function ReadyWorkspace({
   initialSortMode,
   overriddenPartial,
   warningFlags,
+  restoredFromCache,
+  onSaveSession,
   onReset,
   onViewerDisposeReady,
 }: ReadyWorkspaceProps) {
@@ -42,6 +49,9 @@ export function ReadyWorkspace({
   const [manualDatasets, setManualDatasets] =
     useState<readonly SimulationDataset[]>(datasets);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>(
+    restoredFromCache ? 'saved' : 'idle',
+  );
 
   const sorted = useMemo(() => {
     const source = sortMode === 'manual' ? manualDatasets : datasets;
@@ -51,6 +61,13 @@ export function ReadyWorkspace({
   const handleReorder = (reordered: readonly SimulationDataset[]): void => {
     setManualDatasets(reordered);
     setSortMode('manual');
+    setSaveState('idle');
+  };
+
+  const handleSaveClick = async (): Promise<void> => {
+    setSaveState('saving');
+    const ok = await onSaveSession(sorted.datasets, sortMode);
+    setSaveState(ok ? 'saved' : 'idle');
   };
 
   const title =
@@ -76,6 +93,9 @@ export function ReadyWorkspace({
           {overriddenPartial && (
             <span className="warn-chip warn-chip-partial">PARTIAL / UNCONVERGED</span>
           )}
+          {restoredFromCache && (
+            <span className="saved-chip">Saved locally</span>
+          )}
         </div>
 
         <div className="ready-actions">
@@ -88,6 +108,7 @@ export function ReadyWorkspace({
                 setManualDatasets(sorted.datasets);
               }
               setSortMode(nextMode);
+              setSaveState('idle');
             }}
             aria-label="Sort mode"
           >
@@ -97,6 +118,19 @@ export function ReadyWorkspace({
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={saveState === 'saving'}
+            onClick={() => void handleSaveClick()}
+          >
+            {saveState === 'saved'
+              ? 'Saved ✓'
+              : saveState === 'saving'
+                ? 'Saving…'
+                : 'Save locally'}
+          </button>
 
           <button
             type="button"

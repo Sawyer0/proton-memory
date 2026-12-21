@@ -1,6 +1,7 @@
 import type { ValidationIssue, ValidationResult } from '../domain/types';
 import {
   buildErrorStateFromValidation,
+  buildRestoredReadyState,
   createInitialAppState,
   deriveWarningFlags,
   markValidationOverridden,
@@ -185,6 +186,10 @@ export function appStateReducer(
         warningFlags: deriveWarningFlags(overriddenValidation.issues, true),
       };
     }
+
+    case 'RESTORE_SESSION':
+      if (state.appState !== 'idle' || action.datasets.length === 0) return state;
+      return buildRestoredReadyState(action.datasets, action.validation, action.displayMode, action.sortMode, action.overriddenPartial);
 
     default: {
       const exhaustiveCheck: never = action;

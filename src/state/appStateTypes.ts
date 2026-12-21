@@ -72,5 +72,13 @@ export type AppAction =
       readonly type: 'OVERRIDE_PARTIAL_FRAMES';
     }
   | {
+      readonly type: 'RESTORE_SESSION';
+      readonly datasets: readonly SimulationDataset[];
+      readonly validation: ValidationResult;
+      readonly displayMode: DisplayMode;
+      readonly sortMode: SortMode;
+      readonly overriddenPartial: boolean;
+    }
+  | {
       readonly type: 'RESET';
     };
