@@ -1,0 +1,157 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ViewerHud } from './ViewerHud';
+import { buildProtonWireScene } from './sceneBuilder';
+import './viewerControls.css';
+import type {
+  CameraPreset,
+  PlaybackSpeed,
+  ProtonWireViewerProps,
+  RepresentationMode,
+  SceneController,
+} from './viewerTypes';
+
+const BASE_FPS = 10;
+
+export function ProtonWireViewer({
+  frames,
+  displayMode,
+  isWaterOnly,
+  isPartialOrUnconverged = false,
+  initialFrameIndex = 0,
+  onFrameChange,
+  onDisposeReady,
+}: ProtonWireViewerProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const controllerRef = useRef<SceneController | null>(null);
+
+  const clampedInitial =
+    frames.length > 0
+      ? Math.max(0, Math.min(initialFrameIndex, frames.length - 1))
+      : 0;
+
+  const [frameIndex, setFrameIndex] = useState(clampedInitial);
+  const [repMode, setRepMode] = useState<RepresentationMode>('atoms_and_bonds');
+  const [showArrows, setShowArrows] = useState(true);
+  const [showLabels, setShowLabels] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+
+  const safeIndex =
+    frames.length > 0 ? Math.max(0, Math.min(frameIndex, frames.length - 1)) : 0;
+  const activeFrame = frames[safeIndex];
+  const showWaterOnlyBadge = Boolean(isWaterOnly || displayMode === 'water_only');
+
+  const disposeScene = useCallback(() => {
+    setIsPlaying(false);
+    controllerRef.current?.dispose();
+    controllerRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    onDisposeReady?.(disposeScene);
+  }, [disposeScene, onDisposeReady]);
+
+  // Mount/reconfigure Three.js scene when dataset displayMode or frame array changes.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || frames.length === 0) {
+      return undefined;
+    }
+
+    const controller = buildProtonWireScene(container, displayMode, frames[0]);
+    controllerRef.current = controller;
+    controller.setRepresentation(repMode);
+    controller.setShowArrows(showArrows);
+    controller.setShowLabels(showLabels);
+
+    return () => {
+      controller.dispose();
+      controllerRef.current = null;
+    };
+    // Intentionally rebuild only when frames reference or displayMode changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frames, displayMode]);
+
+  useEffect(() => {
+    if (activeFrame) {
+      controllerRef.current?.updateFrame(activeFrame);
+      onFrameChange?.(safeIndex);
+    }
+  }, [activeFrame, onFrameChange, safeIndex]);
+
+  useEffect(() => {
+    controllerRef.current?.setRepresentation(repMode);
+  }, [repMode]);
+
+  useEffect(() => {
+    controllerRef.current?.setShowArrows(showArrows);
+  }, [showArrows]);
+
+  useEffect(() => {
+    controllerRef.current?.setShowLabels(showLabels);
+  }, [showLabels]);
+
+  // Playback timer scaled by speed (pauses automatically when frames.length <= 1 or unmounted).
+  useEffect(() => {
+    if (!isPlaying || frames.length <= 1) {
+      return undefined;
+    }
+    const intervalMs = Math.max(16, Math.round(1000 / (BASE_FPS * speed)));
+    const timer = window.setInterval(() => {
+      setFrameIndex((prev) => (prev + 1) % frames.length);
+    }, intervalMs);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [isPlaying, frames.length, speed]);
+
+  const handleCameraPreset = useCallback(
+    (preset: CameraPreset) => {
+      if (activeFrame) {
+        controllerRef.current?.applyCameraPreset(preset, activeFrame);
+      }
+    },
+    [activeFrame],
+  );
+
+  const handleFrameScrub = useCallback((nextIndex: number) => {
+    setIsPlaying(false);
+    setFrameIndex(nextIndex);
+  }, []);
+
+  if (!activeFrame) {
+    return (
+      <div className="proton-viewer-root" aria-label="Empty 3D viewport">
+        <div className="viewer-banners">
+          <span className="viewer-badge viewer-badge-partial">No frames to render</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="proton-viewer-root" aria-label="CNT(6,6) Proton-Wire 3D Viewer">
+      <div ref={containerRef} className="proton-viewer-canvas" />
+      <ViewerHud
+        frame={activeFrame}
+        frameIndex={safeIndex}
+        totalFrames={frames.length}
+        showWaterOnlyBadge={showWaterOnlyBadge}
+        isPartialOrUnconverged={isPartialOrUnconverged}
+        repMode={repMode}
+        showArrows={showArrows}
+        showLabels={showLabels}
+        isPlaying={isPlaying}
+        speed={speed}
+        onRepModeChange={setRepMode}
+        onToggleArrows={() => setShowArrows((v) => !v)}
+        onToggleLabels={() => setShowLabels((v) => !v)}
+        onCameraPreset={handleCameraPreset}
+        onFrameScrub={handleFrameScrub}
+        onTogglePlay={() => setIsPlaying((v) => !v)}
+        onSpeedChange={setSpeed}
+      />
+    </div>
+  );
+}
