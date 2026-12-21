@@ -1,8 +1,10 @@
 import {
   ParserValidationError,
+  assertSupportedExtension,
+  createV1Issue,
   isAbortError,
-  parseXyzFile,
-} from '../adapters/xyzParser';
+} from '../adapters/parserShared';
+import { parseXyzFile } from '../adapters/xyzParser';
 import type {
   SimulationDataset,
   ValidationGateId,
@@ -45,14 +47,6 @@ export type ParserWorkerResponse =
       readonly requestId: string;
     };
 
-function getExtension(fileName: string): string {
-  const idx = fileName.lastIndexOf('.');
-  if (idx === -1 || idx === fileName.length - 1) {
-    return '';
-  }
-  return fileName.slice(idx).toLowerCase();
-}
-
 export function createParserWorkerController(
   postMessage: (message: ParserWorkerResponse) => void,
 ): { handleMessage: (request: ParserWorkerRequest) => Promise<void> } {
@@ -81,30 +75,20 @@ export function createParserWorkerController(
       return;
     }
 
-    // Abort any superseded in-flight parse cleanly before starting the new one.
     cancelActive();
-
     const { requestId, file } = request;
-    const ext = getExtension(file.name);
 
-    if (ext === '.chk' || (ext !== '.xyz' && ext !== '.log')) {
-      postMessage({
-        type: 'ERROR',
-        requestId,
-        issues: [
-          {
-            gateId: 'V1',
-            severity: 'HARD_REJECT',
-            fileName: file.name,
-            expected: '.xyz or Gaussian 16 .log file',
-            actual: ext === '.chk' ? 'Binary .chk checkpoint file' : ext || 'no extension',
-            message:
-              ext === '.chk'
-                ? 'Binary Gaussian checkpoint (.chk) files are out of scope and rejected before reading.'
-                : `Unsupported file extension "${ext || '(none)'}". Only .xyz and .log files are accepted.`,
-          },
-        ],
-      });
+    let ext: string;
+    try {
+      ext = assertSupportedExtension(
+        file.name,
+        ['.xyz', '.log'],
+        '.xyz or Gaussian 16 .log file',
+      );
+    } catch (error) {
+      if (error instanceof ParserValidationError) {
+        postMessage({ type: 'ERROR', requestId, issues: [error.issue] });
+      }
       return;
     }
 
@@ -113,15 +97,12 @@ export function createParserWorkerController(
         type: 'ERROR',
         requestId,
         issues: [
-          {
-            gateId: 'V1',
-            severity: 'HARD_REJECT',
-            fileName: file.name,
-            expected: '.xyz coordinate file (Gaussian .log parser pending Prompt 3)',
-            actual: '.log file',
-            message:
-              'Gaussian 16 .log streaming parser is not implemented yet (scheduled for Prompt 3).',
-          },
+          createV1Issue(
+            file.name,
+            '.xyz coordinate file (Gaussian .log parser pending Prompt 3)',
+            '.log file',
+            'Gaussian 16 .log streaming parser is not implemented yet (scheduled for Prompt 3).',
+          ),
         ],
       });
       return;
@@ -135,19 +116,12 @@ export function createParserWorkerController(
       const dataset = await parseXyzFile(
         file,
         (details) => {
-          if (activeRequestId !== requestId || controller.signal.aborted) {
-            return;
+          if (activeRequestId === requestId && !controller.signal.aborted) {
+            postMessage({ type: 'PROGRESS', requestId, fileName: file.name, ...details });
           }
-          postMessage({
-            type: 'PROGRESS',
-            requestId,
-            fileName: file.name,
-            ...details,
-          });
         },
         controller.signal,
       );
-
       if (activeRequestId === requestId && !controller.signal.aborted) {
         activeRequestId = null;
         activeAbortController = null;
@@ -157,37 +131,20 @@ export function createParserWorkerController(
       if (isAbortError(error)) {
         return;
       }
-
       if (activeRequestId === requestId) {
         activeRequestId = null;
         activeAbortController = null;
       }
-
-      if (error instanceof ParserValidationError) {
-        postMessage({
-          type: 'ERROR',
-          requestId,
-          issues: [error.issue],
-        });
-        return;
-      }
-
-      const message =
-        error instanceof Error ? error.message : 'Unknown error while parsing .xyz file.';
-      postMessage({
-        type: 'ERROR',
-        requestId,
-        issues: [
-          {
-            gateId: 'V1',
-            severity: 'HARD_REJECT',
-            fileName: file.name,
-            expected: 'Valid UTF-8 .xyz coordinate file',
-            actual: 'Parse exception',
-            message,
-          },
-        ],
-      });
+      const issue =
+        error instanceof ParserValidationError
+          ? error.issue
+          : createV1Issue(
+              file.name,
+              'Valid UTF-8 .xyz coordinate file',
+              'Parse exception',
+              error instanceof Error ? error.message : 'Unknown error while parsing .xyz file.',
+            );
+      postMessage({ type: 'ERROR', requestId, issues: [issue] });
     }
   };
 
@@ -205,10 +162,7 @@ if (
   typeof window === 'undefined'
 ) {
   const workerScope = self as unknown as WorkerGlobalLike;
-  const controller = createParserWorkerController((message) => {
-    workerScope.postMessage(message);
-  });
-
+  const controller = createParserWorkerController((msg) => workerScope.postMessage(msg));
   workerScope.onmessage = (event) => {
     void controller.handleMessage(event.data);
   };
