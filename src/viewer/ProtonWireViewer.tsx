@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ViewerHud } from './ViewerHud';
+import { ViewerLegend } from './ViewerLegend';
+import { ViewerWalkthrough } from './ViewerWalkthrough';
 import { buildProtonWireScene } from './sceneBuilder';
 import './viewerControls.css';
+import './viewerGuide.css';
 import type {
   CameraPreset,
   PlaybackSpeed,
@@ -9,6 +12,11 @@ import type {
   RepresentationMode,
   SceneController,
 } from './viewerTypes';
+import {
+  WALKTHROUGH_STEPS,
+  hasSeenWalkthrough,
+  markWalkthroughSeen,
+} from './walkthroughSteps';
 
 const BASE_FPS = 10;
 
@@ -20,6 +28,7 @@ export function ProtonWireViewer({
   initialFrameIndex = 0,
   onFrameChange,
   onDisposeReady,
+  onTourTargetChange,
 }: ProtonWireViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<SceneController | null>(null);
@@ -33,8 +42,26 @@ export function ProtonWireViewer({
   const [repMode, setRepMode] = useState<RepresentationMode>('atoms_and_bonds');
   const [showArrows, setShowArrows] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
+  const [showGuide, setShowGuide] = useState(false);
+  const [tourOpen, setTourOpen] = useState(() => !hasSeenWalkthrough());
+  const [tourStep, setTourStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+
+  const activeTourTarget = tourOpen ? WALKTHROUGH_STEPS[tourStep]?.target ?? null : null;
+  useEffect(() => {
+    onTourTargetChange?.(activeTourTarget);
+    return () => onTourTargetChange?.(null);
+  }, [activeTourTarget, onTourTargetChange]);
+  const finishTour = useCallback(() => {
+    setTourOpen(false);
+    markWalkthroughSeen();
+  }, []);
+  const startTour = useCallback(() => {
+    setShowGuide(false);
+    setTourStep(0);
+    setTourOpen(true);
+  }, []);
 
   const safeIndex =
     frames.length > 0 ? Math.max(0, Math.min(frameIndex, frames.length - 1)) : 0;
@@ -142,15 +169,30 @@ export function ProtonWireViewer({
         repMode={repMode}
         showArrows={showArrows}
         showLabels={showLabels}
+        showGuide={showGuide}
+        activeTourTarget={activeTourTarget}
         isPlaying={isPlaying}
         speed={speed}
         onRepModeChange={setRepMode}
         onToggleArrows={() => setShowArrows((v) => !v)}
         onToggleLabels={() => setShowLabels((v) => !v)}
+        onToggleGuide={() => setShowGuide((v) => !v)}
         onCameraPreset={handleCameraPreset}
         onFrameScrub={handleFrameScrub}
         onTogglePlay={() => setIsPlaying((v) => !v)}
         onSpeedChange={setSpeed}
+      />
+      <ViewerLegend
+        open={showGuide}
+        isFullSystem={displayMode === 'full_system'}
+        onClose={() => setShowGuide(false)}
+        onStartWalkthrough={startTour}
+      />
+      <ViewerWalkthrough
+        open={tourOpen}
+        stepIndex={tourStep}
+        onStepChange={setTourStep}
+        onFinish={finishTour}
       />
     </div>
   );

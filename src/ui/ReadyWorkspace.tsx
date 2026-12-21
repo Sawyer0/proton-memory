@@ -2,6 +2,7 @@ import { Suspense, lazy, useMemo, useState } from 'react';
 import type { DisplayMode, SimulationDataset, SortMode } from '../domain/types';
 import { sortAndStitchDatasets } from '../sorting/datasetSorter';
 import type { WarningFlags } from '../state/appStateMachine';
+import type { TourTarget } from '../viewer/walkthroughSteps';
 import { SortDrawer } from './SortDrawer';
 
 const ProtonWireViewer = lazy(() =>
@@ -49,6 +50,7 @@ export function ReadyWorkspace({
   const [manualDatasets, setManualDatasets] =
     useState<readonly SimulationDataset[]>(datasets);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [activeTourTarget, setActiveTourTarget] = useState<TourTarget | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>(
     restoredFromCache ? 'saved' : 'idle',
   );
@@ -77,7 +79,10 @@ export function ReadyWorkspace({
 
   return (
     <section className="ready-workspace" aria-label="3D proton-wire workspace">
-      <div className="ready-topbar">
+      <div
+        className="ready-topbar"
+        data-tour-active={activeTourTarget === 'topbar'}
+      >
         <div className="ready-meta">
           <strong className="ready-title">{title}</strong>
           <span className="ready-count">
@@ -161,6 +166,7 @@ export function ReadyWorkspace({
               isWaterOnly={displayMode === 'water_only'}
               isPartialOrUnconverged={overriddenPartial}
               onDisposeReady={onViewerDisposeReady}
+              onTourTargetChange={setActiveTourTarget}
             />
           </Suspense>
         </div>

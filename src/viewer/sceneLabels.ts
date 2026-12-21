@@ -35,7 +35,6 @@ export function createSceneLabelsManager(
   for (let i = 1; i <= 16; i += 1) {
     const el = document.createElement('div');
     el.className = 'wire-css2d-label';
-    el.textContent = `O${i}`;
     const obj = new CSS2DObject(el);
     obj.visible = false;
     scene.add(obj);
@@ -44,6 +43,16 @@ export function createSceneLabelsManager(
   }
 
   let visible = true;
+
+  const setOxygenLabelContent = (
+    el: HTMLDivElement,
+    wIdx: number,
+    isHost: boolean,
+  ): void => {
+    const sub = document.createElement('sub');
+    sub.textContent = String(wIdx);
+    el.replaceChildren(isHost ? 'H⁺ @ O' : 'O', sub);
+  };
 
   const update = (frame: SimulationFrame): void => {
     const oxygens = frame.atoms
@@ -68,7 +77,7 @@ export function createSceneLabelsManager(
       const isMilestone = isMilestoneOxygen(wIdx);
 
       labelObj.position.set(atom.x, atom.y + (isHost ? 0.95 : 0.65), atom.z);
-      el.textContent = isHost ? `H+ @ O${wIdx}` : `O${wIdx}`;
+      setOxygenLabelContent(el, wIdx, isHost);
       el.dataset.host = isHost ? 'true' : 'false';
       el.dataset.milestone = isMilestone ? 'true' : 'false';
       labelObj.visible = visible;

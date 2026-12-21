@@ -1,4 +1,5 @@
 import type { DisplayMode, SimulationFrame } from '../domain/types';
+import type { TourTarget } from './walkthroughSteps';
 
 export type RepresentationMode = 'atoms' | 'bonds' | 'atoms_and_bonds';
 
@@ -43,6 +44,7 @@ export interface ProtonWireViewerProps {
   readonly initialFrameIndex?: number;
   readonly onFrameChange?: (frameIndex: number) => void;
   readonly onDisposeReady?: (dispose: () => void) => void;
+  readonly onTourTargetChange?: (target: TourTarget | null) => void;
 }
 
 export interface SceneController {

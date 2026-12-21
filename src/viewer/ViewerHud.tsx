@@ -6,6 +6,7 @@ import {
   type PlaybackSpeed,
   type RepresentationMode,
 } from './viewerTypes';
+import type { TourTarget } from './walkthroughSteps';
 
 interface ViewerHudProps {
   readonly frame: SimulationFrame;
@@ -16,11 +17,14 @@ interface ViewerHudProps {
   readonly repMode: RepresentationMode;
   readonly showArrows: boolean;
   readonly showLabels: boolean;
+  readonly showGuide: boolean;
+  readonly activeTourTarget: TourTarget | null;
   readonly isPlaying: boolean;
   readonly speed: PlaybackSpeed;
   readonly onRepModeChange: (mode: RepresentationMode) => void;
   readonly onToggleArrows: () => void;
   readonly onToggleLabels: () => void;
+  readonly onToggleGuide: () => void;
   readonly onCameraPreset: (preset: CameraPreset) => void;
   readonly onFrameScrub: (nextIndex: number) => void;
   readonly onTogglePlay: () => void;
@@ -28,23 +32,10 @@ interface ViewerHudProps {
 }
 
 export function ViewerHud({
-  frame,
-  frameIndex,
-  totalFrames,
-  showWaterOnlyBadge,
-  isPartialOrUnconverged,
-  repMode,
-  showArrows,
-  showLabels,
-  isPlaying,
-  speed,
-  onRepModeChange,
-  onToggleArrows,
-  onToggleLabels,
-  onCameraPreset,
-  onFrameScrub,
-  onTogglePlay,
-  onSpeedChange,
+  frame, frameIndex, totalFrames, showWaterOnlyBadge, isPartialOrUnconverged,
+  repMode, showArrows, showLabels, showGuide, activeTourTarget, isPlaying, speed,
+  onRepModeChange, onToggleArrows, onToggleLabels, onToggleGuide,
+  onCameraPreset, onFrameScrub, onTogglePlay, onSpeedChange,
 }: ViewerHudProps) {
   const hostIdx = frame.proton?.hostOxygenIndex;
   const milestoneActive = isMilestoneOxygen(hostIdx);
@@ -64,20 +55,24 @@ export function ViewerHud({
         )}
         {milestoneActive && hostIdx !== undefined && (
           <span className="viewer-badge viewer-badge-milestone">
-            Excess Proton at Milestone O{hostIdx}
+            Excess Proton at Milestone O<sub>{hostIdx}</sub>
           </span>
         )}
       </div>
 
-      <aside className="viewer-readout" aria-label="Frame telemetry">
+      <aside
+        className="viewer-readout"
+        aria-label="Frame telemetry"
+        data-tour-active={activeTourTarget === 'readout'}
+      >
         <div>
           Frame {frameIndex + 1} / {totalFrames} (step {frame.localStepIndex})
         </div>
         <div>Source: {frame.sourceFileName}</div>
         {frame.proton && (
           <div>
-            Host: O{frame.proton.hostOxygenIndex} | O-H +z: {frame.proton.ohPlusZCount}, -z:{' '}
-            {frame.proton.ohMinusZCount}
+            Host: O<sub>{frame.proton.hostOxygenIndex}</sub> | O-H +z:{' '}
+            {frame.proton.ohPlusZCount}, -z: {frame.proton.ohMinusZCount}
           </div>
         )}
         {frame.energyHartree !== undefined && (
@@ -94,7 +89,10 @@ export function ViewerHud({
         )}
       </aside>
 
-      <div className="viewer-controls-right">
+      <div
+        className="viewer-controls-right"
+        data-tour-active={activeTourTarget === 'controls'}
+      >
         <div className="viewer-control-group" role="group" aria-label="Representation">
           {(
             [
@@ -136,18 +134,27 @@ export function ViewerHud({
           >
             O-H Arrows
           </button>
+          <button type="button" className="viewer-btn" data-active={showLabels} onClick={onToggleLabels}>
+            O₁–O₁₆ Labels
+          </button>
           <button
             type="button"
             className="viewer-btn"
-            data-active={showLabels}
-            onClick={onToggleLabels}
+            data-active={showGuide}
+            data-tour-active={activeTourTarget === 'guide'}
+            onClick={onToggleGuide}
           >
-            O1-O16 Labels
+            ? Guide
           </button>
         </div>
       </div>
 
-      <div className="viewer-timeline" role="region" aria-label="Timeline controls">
+      <div
+        className="viewer-timeline"
+        role="region"
+        aria-label="Timeline controls"
+        data-tour-active={activeTourTarget === 'timeline'}
+      >
         <button type="button" className="viewer-btn" onClick={onTogglePlay}>
           {isPlaying ? 'Pause' : 'Play'}
         </button>

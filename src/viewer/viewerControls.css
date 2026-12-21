@@ -28,6 +28,12 @@
   user-select: none;
 }
 
+.wire-css2d-label sub {
+  font-size: 0.78em;
+  vertical-align: -0.2em;
+  margin-left: 0.5px;
+}
+
 .wire-css2d-label[data-milestone='true'] {
   border-color: rgba(56, 189, 248, 0.7);
 }
