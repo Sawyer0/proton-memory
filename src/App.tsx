@@ -166,6 +166,7 @@ export function App() {
             initialSortMode={state.sortMode}
             overriddenPartial={state.overriddenPartial}
             warningFlags={state.warningFlags}
+            validationIssues={state.validationIssues}
             restoredFromCache={restoredFromCache}
             onSaveSession={handleSaveSession}
             onReset={reset}

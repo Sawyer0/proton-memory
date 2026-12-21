@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EnergySparkline } from './EnergySparkline';
 import { ViewerHud } from './ViewerHud';
 import { ViewerLegend } from './ViewerLegend';
 import { ViewerWalkthrough } from './ViewerWalkthrough';

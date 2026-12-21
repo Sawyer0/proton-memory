@@ -1,9 +1,18 @@
 import { useState, type DragEvent } from 'react';
-import type { SimulationDataset } from '../domain/types';
+import type { SimulationDataset, SortMode } from '../domain/types';
+
+const SORT_MODES: readonly { readonly value: SortMode; readonly label: string; readonly title: string }[] = [
+  { value: 'field_sweep', label: 'Field', title: 'Field Sweep (Fzm → F0 → Fzp)' },
+  { value: 'continuation_step', label: 'Step', title: 'Continuation / Step' },
+  { value: 'natural_filename', label: 'Name', title: 'Natural Filename' },
+  { value: 'manual', label: 'Manual', title: 'Manual drag-and-drop order' },
+];
 
 interface SortDrawerProps {
   readonly open: boolean;
   readonly datasets: readonly SimulationDataset[];
+  readonly sortMode: SortMode;
+  readonly onSortModeChange: (mode: SortMode) => void;
   readonly onReorder: (reordered: readonly SimulationDataset[]) => void;
   readonly onClose: () => void;
 }
@@ -11,6 +20,8 @@ interface SortDrawerProps {
 export function SortDrawer({
   open,
   datasets,
+  sortMode,
+  onSortModeChange,
   onReorder,
   onClose,
 }: SortDrawerProps) {
@@ -52,6 +63,23 @@ export function SortDrawer({
           Close
         </button>
       </header>
+      {datasets.length > 1 && (
+        <div className="sort-pill-row" role="group" aria-label="Sort mode">
+          {SORT_MODES.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className="sort-pill"
+              data-active={sortMode === opt.value}
+              aria-pressed={sortMode === opt.value}
+              title={opt.title}
+              onClick={() => onSortModeChange(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="screen-footnote">
         Drag rows (or use arrows) to override automatic sorting with manual order.
       </p>
