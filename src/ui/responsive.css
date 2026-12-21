@@ -1,0 +1,72 @@
+/* Prevent flex/grid children with long filenames from overflowing horizontally */
+.idle-stack,
+.screen-center,
+.dropzone,
+.saved-panel,
+.saved-item,
+.saved-item-body {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.idle-stack {
+  width: 100%;
+}
+
+/* Desktop side-by-side idle layout when saved sessions exist */
+@media (min-width: 960px) {
+  .idle-stack[data-has-saved='true'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: stretch;
+    gap: 20px;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  .idle-stack[data-has-saved='true'] .screen-center {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .idle-stack[data-has-saved='true'] .dropzone,
+  .idle-stack[data-has-saved='true'] .saved-panel {
+    max-width: none;
+    height: 100%;
+  }
+
+  .idle-stack[data-has-saved='true'] .dropzone {
+    justify-content: center;
+  }
+
+  .idle-stack[data-has-saved='true'] .saved-list {
+    max-height: 440px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+}
+
+/* Tablet & narrow desktop: stack Sort Drawer under the 3D viewport */
+@media (max-width: 900px) {
+  .ready-stage { flex-direction: column; min-height: 0; }
+  .ready-viewport { min-height: 0; }
+  .sort-drawer { width: 100%; max-height: 320px; }
+}
+
+/* Small phones: compact spacing and wrapped long filenames/actions */
+@media (max-width: 640px) {
+  .app-shell { padding: 12px 10px; gap: 12px; overflow-x: hidden; }
+  .app-header { flex-direction: column; align-items: flex-start; gap: 8px; padding-bottom: 10px; }
+  .app-title { font-size: 1.08rem; }
+  .dropzone { padding: 24px 14px; width: 100%; }
+  .panel-card, .saved-panel { padding: 14px; width: 100%; }
+  .saved-item { flex-direction: column; align-items: stretch; }
+  .saved-item-title { white-space: normal; overflow-wrap: anywhere; }
+  .saved-item-actions { justify-content: flex-end; }
+  .meta-list, .gate-kv { grid-template-columns: 1fr; gap: 2px; }
+  .meta-list dd, .gate-kv dd { margin-bottom: 6px; overflow-wrap: anywhere; }
+  .ready-title, .gate-file { overflow-wrap: anywhere; }
+  .ready-actions { width: 100%; }
+  .sort-select { flex: 1 1 160px; max-width: 100%; }
+}

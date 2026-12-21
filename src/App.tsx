@@ -11,6 +11,7 @@ import { SavedSessionsList } from './ui/SavedSessionsList';
 import { UploadScreen } from './ui/UploadScreen';
 import './ui/appScreens.css';
 import './ui/savedSessions.css';
+import './ui/responsive.css';
 import { useDatasetPipeline } from './ui/useDatasetPipeline';
 import { useSavedSessions } from './ui/useSavedSessions';
 
@@ -132,7 +133,10 @@ export function App() {
 
       <main className="placeholder-main">
         {state.appState === 'idle' && (
-          <div className="idle-stack">
+          <div
+            className="idle-stack"
+            data-has-saved={sessions.length > 0 || Boolean(cacheError)}
+          >
             <UploadScreen
               onSelectFilesClick={handleSelectFilesClick}
               onFilesDropped={handleFilesDropped}

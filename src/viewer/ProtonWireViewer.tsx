@@ -5,13 +5,8 @@ import { ViewerWalkthrough } from './ViewerWalkthrough';
 import { buildProtonWireScene } from './sceneBuilder';
 import './viewerControls.css';
 import './viewerGuide.css';
-import type {
-  CameraPreset,
-  PlaybackSpeed,
-  ProtonWireViewerProps,
-  RepresentationMode,
-  SceneController,
-} from './viewerTypes';
+import './viewerResponsive.css';
+import type { CameraPreset, PlaybackSpeed, ProtonWireViewerProps, RepresentationMode, SceneController } from './viewerTypes';
 import {
   WALKTHROUGH_STEPS,
   hasSeenWalkthrough,

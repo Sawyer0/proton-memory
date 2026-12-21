@@ -1,0 +1,70 @@
+/* Imported AFTER viewerControls.css and viewerGuide.css so cascade order holds
+   even when ProtonWireViewer is lazy-loaded into its own CSS chunk. */
+@media (max-width: 768px) {
+  .proton-viewer-root {
+    min-height: 0;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .viewer-banners { position: static; order: 1; gap: 5px; }
+  .viewer-badge { font-size: 11px; padding: 4px 8px; }
+
+  .proton-viewer-canvas {
+    position: relative;
+    inset: auto;
+    order: 2;
+    height: 290px;
+    border-radius: 8px;
+    background: #0b0f14;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+
+  .viewer-timeline { position: static; order: 3; padding: 8px; gap: 7px; }
+
+  .viewer-controls-right {
+    position: static;
+    order: 4;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .viewer-control-group { padding: 4px; gap: 4px; justify-content: center; }
+  .viewer-btn { font-size: 11px; padding: 5px 8px; }
+
+  .viewer-readout {
+    position: static;
+    order: 5;
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .legend-panel {
+    position: static;
+    order: 6;
+    width: 100%;
+    max-height: none;
+  }
+
+  .tour-card,
+  .tour-card[data-anchor='scene'],
+  .tour-card[data-anchor='readout'],
+  .tour-card[data-anchor='timeline'],
+  .tour-card[data-anchor='controls'],
+  .tour-card[data-anchor='topbar'],
+  .tour-card[data-anchor='guide'] {
+    position: static;
+    order: 0;
+    width: 100%;
+    transform: none;
+  }
+
+  .tour-card::after { display: none; }
+}

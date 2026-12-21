@@ -26,6 +26,7 @@ export function createSceneLabelsManager(
   renderer.domElement.style.top = '0';
   renderer.domElement.style.left = '0';
   renderer.domElement.style.pointerEvents = 'none';
+  renderer.domElement.style.zIndex = '1';
   renderer.domElement.className = 'proton-wire-label-layer';
   container.appendChild(renderer.domElement);
 
