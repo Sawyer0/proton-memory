@@ -52,18 +52,9 @@ describe('gaussianLogParser streaming adapter', () => {
     });
     expect(dataset.frames[1].energyHartree).toBeCloseTo(-15460.223456789, 6);
     expect(dataset.gaussianStatus).toEqual({
-      normalTermination: true,
-      errorTermination: false,
-      optimizationCompleted: true,
-      convergenceCriteriaMet: {
-        maxForce: true,
-        rmsForce: true,
-        maxDisplacement: true,
-        rmsDisplacement: true,
-        allYes: true,
-      },
-      isPartialOrUnconverged: false,
-      lastStepNumber: 2,
+      normalTermination: true, errorTermination: false, optimizationCompleted: true,
+      convergenceCriteriaMet: { maxForce: true, rmsForce: true, maxDisplacement: true, rmsDisplacement: true, allYes: true },
+      isPartialOrUnconverged: false, lastStepNumber: 2,
     });
   });
 
@@ -77,12 +68,7 @@ describe('gaussianLogParser streaming adapter', () => {
       ' Normal termination of Gaussian 16.',
     ].join('\n');
 
-    const dataset = await parseGaussianLogFile(
-      makeChunkedFile(log, 'Fzm_nosym.log'),
-      () => {},
-      new AbortController().signal,
-    );
-
+    const dataset = await parseGaussianLogFile(makeChunkedFile(log, 'Fzm_nosym.log'), () => {}, new AbortController().signal);
     expect(dataset.frames).toHaveLength(1);
     expect(dataset.axialFieldZ).toBeCloseTo(-0.002, 8);
     expect(dataset.frames[0].atoms).toHaveLength(3);
@@ -96,12 +82,7 @@ describe('gaussianLogParser streaming adapter', () => {
       ' Error termination via Lnk1e in /opt/g16/l502.exe',
     ].join('\n');
 
-    const dataset = await parseGaussianLogFile(
-      makeChunkedFile(log, 'crashed.log'),
-      () => {},
-      new AbortController().signal,
-    );
-
+    const dataset = await parseGaussianLogFile(makeChunkedFile(log, 'crashed.log'), () => {}, new AbortController().signal);
     expect(dataset.axialFieldZ).toBe(0);
     expect(dataset.gaussianStatus?.errorTermination).toBe(true);
     expect(dataset.gaussianStatus?.normalTermination).toBe(false);
@@ -193,5 +174,23 @@ describe('gaussianLogParser streaming adapter', () => {
       ),
     );
     expect(err.issue.actual).toContain('NaN');
+  });
+
+  it('reconstructs Gaussian 16 70-column wrapped route-card Field=Z-\\n 20 headers', async () => {
+    const log = [
+      ' ----------------------------------------------------------------------',
+      ' #p HF/3-21G Opt=(MaxCycles=300) SCF=(XQC,MaxCycle=128) NoSymm Field=Z-',
+      ' 20',
+      ' ----------------------------------------------------------------------',
+      buildOrientationBlock('Standard', SAMPLE_ATOMS),
+      buildScfAndDipole(-15309.059, 0, 0, 82.168, 82.169),
+      buildConvergenceTable(false, 158),
+    ].join('\n');
+
+    const dataset = await parseGaussianLogFile(makeChunkedFile(log, 'W16_CNT66_Fzm_wrapped.log'), () => {}, new AbortController().signal);
+
+    expect(dataset.axialFieldZ).toBeCloseTo(-0.002, 8);
+    expect(dataset.frames[0].rawFieldHeader).toBe('Field=Z-20');
+    expect(dataset.frames[0].electricFieldZ).toBeCloseTo(-0.002, 8);
   });
 });

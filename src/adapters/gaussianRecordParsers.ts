@@ -37,6 +37,17 @@ export function isDashedSeparator(line: string): boolean {
   return DASHED_SEPARATOR.test(line);
 }
 
+export function isRouteCardStart(line: string): boolean {
+  return /^\s*#/.test(line);
+}
+
+export function appendRouteCardLine(buffer: string, nextLine: string): string {
+  const next = nextLine.trim();
+  if (next.length === 0) return buffer;
+  // Gaussian 16 hard-wraps route cards near column 70 (e.g., `Field=Z-\n 20`).
+  return /Field=[Zxyz]?[+-]?\d*$/i.test(buffer) ? buffer + next : `${buffer} ${next}`;
+}
+
 export function parseGaussianAtomLine(
   line: string,
   fallbackIndex: number,

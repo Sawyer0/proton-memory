@@ -8,8 +8,10 @@ import type {
 import type { FileParserPort } from '../ports/parserPort';
 import { parseFieldHeader } from './fieldHeader';
 import {
+  appendRouteCardLine,
   isDashedSeparator,
   isDipoleHeader,
+  isRouteCardStart,
   matchOrientationHeader,
   parseDipoleValuesLine,
   parseGaussianAtomLine,
@@ -26,10 +28,7 @@ import {
 } from './parserShared';
 
 export interface GaussianProgressDetails {
-  readonly bytesRead: number;
-  readonly totalBytes: number;
-  readonly framesParsed: number;
-  readonly activeGate: ValidationGateId;
+  readonly bytesRead: number; readonly totalBytes: number; readonly framesParsed: number; readonly activeGate: ValidationGateId;
 }
 
 export type GaussianDetailProgressCallback = (details: GaussianProgressDetails) => void;
@@ -62,7 +61,7 @@ export async function parseGaussianLogFile(
   let pendingKind: OrientationKind = 'standard';
   let pendingAtoms: AtomRecord[] = [];
   let expectingDipole = false;
-
+  let routeBuffer: string | null = null;
   let lastEmitMs = 0;
   let lastEmitBytes = 0;
   const emitProgress = (bytesRead: number, force = false): void => {
@@ -121,6 +120,18 @@ export async function parseGaussianLogFile(
         }
       }
 
+      if (rawFieldHeader === undefined && routeBuffer !== null) {
+        if (isDashedSeparator(line) || matchOrientationHeader(line) !== null || parseScfDoneEnergy(line) !== undefined) {
+          const field = parseFieldHeader(routeBuffer);
+          if (field) { rawFieldHeader = field.rawFieldHeader; axialFieldZ = field.electricFieldZ; }
+          routeBuffer = null;
+          if (isDashedSeparator(line)) return;
+        } else {
+          routeBuffer = appendRouteCardLine(routeBuffer, line);
+          return;
+        }
+      }
+
       const orientation = matchOrientationHeader(line);
       if (orientation !== null) {
         tablePhase = 'await_header_sep';
@@ -131,11 +142,12 @@ export async function parseGaussianLogFile(
       }
 
       if (rawFieldHeader === undefined) {
-        const field = parseFieldHeader(line);
-        if (field) {
-          rawFieldHeader = field.rawFieldHeader;
-          axialFieldZ = field.electricFieldZ;
+        if (isRouteCardStart(line)) {
+          routeBuffer = line.trim();
+          return;
         }
+        const field = parseFieldHeader(line);
+        if (field) { rawFieldHeader = field.rawFieldHeader; axialFieldZ = field.electricFieldZ; }
       }
 
       const scfEnergy = parseScfDoneEnergy(line);
@@ -171,24 +183,12 @@ export async function parseGaussianLogFile(
 
   const atomCount = accumulator.frames[0].atoms.length;
   const displayMode: DisplayMode = atomCount === 49 ? 'water_only' : 'full_system';
-  const validation: ValidationResult = {
-    passed: true,
-    hasHardReject: false,
-    hasSoftBlock: false,
-    hasWarnings: false,
-    overriddenPartial: false,
-    issues: [],
-  };
-  const id =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `${fileName}-${Date.now()}`;
+  const validation: ValidationResult = { passed: true, hasHardReject: false, hasSoftBlock: false, hasWarnings: false, overriddenPartial: false, issues: [] };
+  const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${fileName}-${Date.now()}`;
   return {
     id, fileName, fileSizeBytes: totalBytes, format: 'gaussian_log', displayMode, atomCount,
     ...(axialFieldZ !== undefined ? { axialFieldZ } : {}),
-    gaussianStatus: statusTracker.buildStatus(),
-    frames: accumulator.frames,
-    validation,
+    gaussianStatus: statusTracker.buildStatus(), frames: accumulator.frames, validation,
   };
 }
 
