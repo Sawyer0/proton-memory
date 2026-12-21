@@ -1,3 +1,4 @@
+import { parseGaussianLogFile } from '../adapters/gaussianLogParser';
 import {
   ParserValidationError,
   assertSupportedExtension,
@@ -92,36 +93,26 @@ export function createParserWorkerController(
       return;
     }
 
-    if (ext === '.log') {
-      postMessage({
-        type: 'ERROR',
-        requestId,
-        issues: [
-          createV1Issue(
-            file.name,
-            '.xyz coordinate file (Gaussian .log parser pending Prompt 3)',
-            '.log file',
-            'Gaussian 16 .log streaming parser is not implemented yet (scheduled for Prompt 3).',
-          ),
-        ],
-      });
-      return;
-    }
-
     const controller = new AbortController();
     activeRequestId = requestId;
     activeAbortController = controller;
 
+    const onProgress = (details: {
+      readonly bytesRead: number;
+      readonly totalBytes: number;
+      readonly framesParsed: number;
+      readonly activeGate: ValidationGateId;
+    }): void => {
+      if (activeRequestId === requestId && !controller.signal.aborted) {
+        postMessage({ type: 'PROGRESS', requestId, fileName: file.name, ...details });
+      }
+    };
+
     try {
-      const dataset = await parseXyzFile(
-        file,
-        (details) => {
-          if (activeRequestId === requestId && !controller.signal.aborted) {
-            postMessage({ type: 'PROGRESS', requestId, fileName: file.name, ...details });
-          }
-        },
-        controller.signal,
-      );
+      const dataset =
+        ext === '.log'
+          ? await parseGaussianLogFile(file, onProgress, controller.signal)
+          : await parseXyzFile(file, onProgress, controller.signal);
       if (activeRequestId === requestId && !controller.signal.aborted) {
         activeRequestId = null;
         activeAbortController = null;

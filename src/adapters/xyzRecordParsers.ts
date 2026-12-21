@@ -1,4 +1,5 @@
 import type { AtomRecord } from '../domain/types';
+import { parseFieldHeader } from './fieldHeader';
 import {
   ELEMENT_ATOMIC_NUMBERS,
   createV1Error,
@@ -43,8 +44,6 @@ export function parseXyzCommentMetadata(comment: string): {
   electricFieldZ?: number;
 } {
   let energyHartree: number | undefined;
-  let rawFieldHeader: string | undefined;
-  let electricFieldZ: number | undefined;
 
   const scfMatch = comment.match(
     /SCF\s+Done:\s*E\([^)]*\)\s*=\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/i,
@@ -61,27 +60,10 @@ export function parseXyzCommentMetadata(comment: string): {
     }
   }
 
-  const fieldMatch = comment.match(/\bField\s*=\s*([^\s,;]+)/i);
-  if (fieldMatch) {
-    rawFieldHeader = fieldMatch[0];
-    const valueToken = fieldMatch[1];
-
-    // Gaussian Field=Z+20 means +20 * 10^-4 a.u. (+0.0020 a.u.); Field=0 means 0.
-    const zFieldMatch = valueToken.match(/^Z([+-]?\d+(?:\.\d+)?)$/i);
-    if (zFieldMatch) {
-      const scaled = Number(zFieldMatch[1]) * 1e-4;
-      if (Number.isFinite(scaled)) {
-        electricFieldZ = scaled;
-      }
-    } else if (/^[+-]?0+(?:\.0+)?$/.test(valueToken)) {
-      electricFieldZ = 0;
-    }
-  }
-
+  const field = parseFieldHeader(comment);
   return {
     ...(energyHartree !== undefined ? { energyHartree } : {}),
-    ...(rawFieldHeader !== undefined ? { rawFieldHeader } : {}),
-    ...(electricFieldZ !== undefined ? { electricFieldZ } : {}),
+    ...(field ?? {}),
   };
 }
 
