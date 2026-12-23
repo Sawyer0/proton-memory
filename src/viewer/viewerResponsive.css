@@ -11,14 +11,14 @@
   }
 
   .viewer-banners { position: static; order: 1; gap: 5px; }
-  .viewer-badge { font-size: 11px; padding: 4px 8px; }
+  .viewer-badge { font-size: var(--text-xs); padding: 4px 8px; }
 
   .proton-viewer-canvas {
     position: relative;
     inset: auto;
     order: 2;
     height: 290px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: #0b0f14;
     border: 1px solid rgba(148, 163, 184, 0.2);
   }
@@ -35,13 +35,13 @@
   }
 
   .viewer-control-group { padding: 4px; gap: 4px; justify-content: center; }
-  .viewer-btn { font-size: 11px; padding: 5px 8px; }
+  .viewer-btn { font-size: var(--text-xs); padding: 0 8px; }
 
   .viewer-readout {
     position: static;
     order: 5;
     padding: 8px 10px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
