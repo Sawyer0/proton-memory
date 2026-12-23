@@ -1,5 +1,32 @@
 [data-tour-active='true'] {
   box-shadow: 0 0 0 2px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.5);
+  transition: box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.legend-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-6px);
+  margin-top: -10px;
+  pointer-events: none;
+  flex-shrink: 0;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.legend-collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  margin-top: 0;
+  pointer-events: auto;
+}
+.legend-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
 }
 
 .legend-panel {
@@ -53,6 +80,15 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  animation: tourEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes tourEnter {
+  from { opacity: 0; scale: 0.96; translate: 0 4px; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .legend-collapse, [data-tour-active='true'] { transition: none; }
+  .tour-card { animation: none; }
 }
 
 .tour-card::after {
@@ -66,75 +102,18 @@
 }
 
 /* Position each card right beside its target control with a directional pointer */
-.tour-card[data-anchor='scene'] {
-  top: 52px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.tour-card[data-anchor='scene']::after {
-  bottom: -6px;
-  left: 50%;
-  margin-left: -5px;
-  border-top: none;
-  border-left: none;
-}
-
-.tour-card[data-anchor='readout'] {
-  top: 56px;
-  left: 342px;
-}
-.tour-card[data-anchor='readout']::after {
-  top: 22px;
-  left: -6px;
-  border-top: none;
-  border-right: none;
-}
-
-.tour-card[data-anchor='timeline'] {
-  bottom: 70px;
-  left: 16px;
-}
-.tour-card[data-anchor='timeline']::after {
-  bottom: -6px;
-  left: 26px;
-  border-top: none;
-  border-left: none;
-}
-
-.tour-card[data-anchor='controls'] {
-  top: 56px;
-  right: 268px;
-}
-.tour-card[data-anchor='controls']::after {
-  top: 22px;
-  right: -6px;
-  border-bottom: none;
-  border-left: none;
-}
-
-.tour-card[data-anchor='topbar'] {
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.tour-card[data-anchor='topbar']::after {
-  top: -6px;
-  left: 50%;
-  margin-left: -5px;
-  border-bottom: none;
-  border-right: none;
-}
-
-.tour-card[data-anchor='guide'] {
-  top: 178px;
-  right: 12px;
-}
-.tour-card[data-anchor='guide']::after {
-  top: -6px;
-  right: 28px;
-  border-bottom: none;
-  border-right: none;
-}
+.tour-card[data-anchor='scene'] { top: 52px; left: 50%; transform: translateX(-50%); }
+.tour-card[data-anchor='scene']::after { bottom: -6px; left: 50%; margin-left: -5px; border-top: none; border-left: none; }
+.tour-card[data-anchor='readout'] { top: 56px; left: 342px; }
+.tour-card[data-anchor='readout']::after { top: 22px; left: -6px; border-top: none; border-right: none; }
+.tour-card[data-anchor='timeline'] { bottom: 70px; left: 16px; }
+.tour-card[data-anchor='timeline']::after { bottom: -6px; left: 26px; border-top: none; border-left: none; }
+.tour-card[data-anchor='controls'] { top: 56px; right: 268px; }
+.tour-card[data-anchor='controls']::after { top: 22px; right: -6px; border-bottom: none; border-left: none; }
+.tour-card[data-anchor='topbar'] { top: 10px; left: 50%; transform: translateX(-50%); }
+.tour-card[data-anchor='topbar']::after { top: -6px; left: 50%; margin-left: -5px; border-bottom: none; border-right: none; }
+.tour-card[data-anchor='guide'] { top: 178px; right: 12px; }
+.tour-card[data-anchor='guide']::after { top: -6px; right: 28px; border-bottom: none; border-right: none; }
 
 .tour-header { display: flex; align-items: center; gap: 7px; }
 .tour-step-count {

@@ -61,6 +61,7 @@ export interface SceneController {
   readonly setShowArrows: (visible: boolean) => void;
   readonly setShowLabels: (visible: boolean) => void;
   readonly setFieldVisualization: (options: Partial<FieldVisualizationOptions>) => void;
+  readonly setPlaying: (playing: boolean) => void;
   readonly applyCameraPreset: (preset: CameraPreset, frame: SimulationFrame) => void;
   readonly dispose: () => void;
 }

@@ -61,16 +61,18 @@ export function createFieldParticleSystem(scene: THREE.Scene): FieldParticleSyst
   let tubeCenterY = 0;
   const tubeRadius = 3.5;
 
-  const spawnParticle = (p: Particle, fieldDir: number, speed: number): void => {
+  const spawnParticle = (p: Particle, fieldDir: number, speed: number, randomZ = false): void => {
     const angle = Math.random() * Math.PI * 2;
     const r = Math.random() * tubeRadius;
     p.x = tubeCenterX + Math.cos(angle) * r;
     p.y = tubeCenterY + Math.sin(angle) * r;
-    p.z = fieldDir > 0 ? tubeMinZ : tubeMaxZ;
+    p.z = randomZ ? tubeMinZ + Math.random() * (tubeMaxZ - tubeMinZ) : fieldDir > 0 ? tubeMinZ : tubeMaxZ;
     p.vz = fieldDir * speed;
-    p.ageSec = 0;
+    p.ageSec = randomZ ? Math.random() * (PARTICLE_LIFETIME_SEC * 0.7) : 0;
     p.alive = true;
   };
+
+  let seeded = false;
 
   const update = (frame: SimulationFrame, deltaTimeMs: number): void => {
     const fieldZ = frame.electricFieldZ ?? 0;
@@ -89,10 +91,16 @@ export function createFieldParticleSystem(scene: THREE.Scene): FieldParticleSyst
     }
 
     const dtSec = Math.min(Math.max(deltaTimeMs, 0), 50) / 1000;
-    const fieldDir = Math.sign(fieldZ);
+    // Gaussian Field=Z±N uses the opposite sign to physical force on H+.
+    const fieldDir = -Math.sign(fieldZ);
     const normField = Math.min(2, Math.abs(fieldZ) / REFERENCE_FIELD_AU);
     const speed = BASE_SPEED_A_PER_SEC + 8 * normField;
     const spawnProb = Math.min(0.45, 0.08 + 0.14 * normField);
+
+    if (!seeded) {
+      for (let i = 0; i < 24; i += 1) spawnParticle(particles[i], fieldDir, speed, true);
+      seeded = true;
+    }
     const baseR = fieldDir > 0 ? 0.22 : 0.96;
     const baseG = fieldDir > 0 ? 0.74 : 0.45;
     const baseB = fieldDir > 0 ? 0.97 : 0.71;
@@ -107,7 +115,7 @@ export function createFieldParticleSystem(scene: THREE.Scene): FieldParticleSyst
           p.alive = false;
         }
       }
-      if (!p.alive && Math.random() < spawnProb) {
+      if (dtSec > 0 && !p.alive && Math.random() < spawnProb) {
         spawnParticle(p, fieldDir, speed);
       }
       if (p.alive) {
@@ -132,6 +140,7 @@ export function createFieldParticleSystem(scene: THREE.Scene): FieldParticleSyst
   const setVisible = (nextVisible: boolean): void => {
     visible = nextVisible;
     if (!visible) {
+      seeded = false;
       for (const p of particles) p.alive = false;
       geo.setDrawRange(0, 0);
       points.visible = false;

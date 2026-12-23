@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ViewerHud } from './ViewerHud';
 import { ViewerWalkthrough } from './ViewerWalkthrough';
 import { buildProtonWireScene } from './sceneBuilder';
@@ -12,15 +12,8 @@ import type { CameraPreset, FieldVisualizationOptions, PlaybackSpeed, ProtonWire
 import { WALKTHROUGH_STEPS, hasSeenWalkthrough, markWalkthroughSeen } from './walkthroughSteps';
 
 export function ProtonWireViewer({
-  frames,
-  displayMode,
-  isWaterOnly,
-  isPartialOrUnconverged = false,
-  initialFrameIndex = 0,
-  onFrameChange,
-  onDisposeReady,
-  onTourTargetChange,
-  replayTourTrigger = 0,
+  frames, displayMode, isWaterOnly, isPartialOrUnconverged = false,
+  initialFrameIndex = 0, onFrameChange, onDisposeReady, onTourTargetChange, replayTourTrigger = 0,
 }: ProtonWireViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<SceneController | null>(null);
@@ -33,9 +26,9 @@ export function ProtonWireViewer({
   const [showArrows, setShowArrows] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [fieldOptions, setFieldOptions] = useState<FieldVisualizationOptions>({
-    showFieldVectors: false,
+    showFieldVectors: true,
     showDipoleVector: false,
-    showFieldParticles: false,
+    showFieldParticles: true,
     enableInterpolation: true,
   });
   const [tourOpen, setTourOpen] = useState(() => !hasSeenWalkthrough());
@@ -64,6 +57,8 @@ export function ProtonWireViewer({
     frames.length > 0 ? Math.max(0, Math.min(frameIndex, frames.length - 1)) : 0;
   const activeFrame = frames[safeIndex];
   const showWaterOnlyBadge = Boolean(isWaterOnly || displayMode === 'water_only');
+  const hasFieldData = useMemo(() => frames.some((f) => Math.abs(f.electricFieldZ ?? 0) >= 0.0001), [frames]);
+  const hasDipoleData = useMemo(() => frames.some((f) => f.dipoleDebye !== undefined && f.dipoleDebye.total >= 0.1), [frames]);
 
   const disposeScene = useCallback(() => {
     setIsPlaying(false);
@@ -85,6 +80,7 @@ export function ProtonWireViewer({
     controller.setShowArrows(showArrows);
     controller.setShowLabels(showLabels);
     controller.setFieldVisualization(fieldOptions);
+    controller.setPlaying(isPlaying);
 
     return () => {
       controller.dispose();
@@ -105,6 +101,7 @@ export function ProtonWireViewer({
   useEffect(() => { controllerRef.current?.setShowArrows(showArrows); }, [showArrows]);
   useEffect(() => { controllerRef.current?.setShowLabels(showLabels); }, [showLabels]);
   useEffect(() => { controllerRef.current?.setFieldVisualization(fieldOptions); }, [fieldOptions]);
+  useEffect(() => { controllerRef.current?.setPlaying(isPlaying); }, [isPlaying]);
 
   useViewerPlayback({
     frames,
@@ -169,6 +166,8 @@ export function ProtonWireViewer({
         showArrows={showArrows}
         showLabels={showLabels}
         fieldOptions={fieldOptions}
+        hasFieldData={hasFieldData}
+        hasDipoleData={hasDipoleData}
         activeTourTarget={activeTourTarget}
         isPlaying={isPlaying}
         speed={speed}

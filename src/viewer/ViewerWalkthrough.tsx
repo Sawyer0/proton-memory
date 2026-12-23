@@ -42,6 +42,7 @@ export function ViewerWalkthrough({
 
   return (
     <section
+      key={safeIndex}
       className="tour-card"
       data-anchor={step.target}
       role="dialog"

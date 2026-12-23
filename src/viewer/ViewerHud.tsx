@@ -21,6 +21,8 @@ interface ViewerHudProps {
   readonly showArrows: boolean;
   readonly showLabels: boolean;
   readonly fieldOptions: FieldVisualizationOptions;
+  readonly hasFieldData: boolean;
+  readonly hasDipoleData: boolean;
   readonly activeTourTarget: TourTarget | null;
   readonly isPlaying: boolean;
   readonly speed: PlaybackSpeed;
@@ -36,7 +38,7 @@ interface ViewerHudProps {
 
 export function ViewerHud({
   frame, frames, frameIndex, totalFrames, showWaterOnlyBadge, isPartialOrUnconverged,
-  repMode, showArrows, showLabels, fieldOptions, activeTourTarget, isPlaying, speed,
+  repMode, showArrows, showLabels, fieldOptions, hasFieldData, hasDipoleData, activeTourTarget, isPlaying, speed,
   onRepModeChange, onToggleArrows, onToggleLabels, onFieldOptionsChange,
   onCameraPreset, onFrameScrub, onTogglePlay, onSpeedChange,
 }: ViewerHudProps) {
@@ -100,44 +102,33 @@ export function ViewerHud({
           <button type="button" className="viewer-btn" data-active={showLabels} onClick={onToggleLabels}>Labels</button>
         </div>
 
-        <div className="viewer-control-group" role="group" aria-label="Field viz">
-          <button 
-            type="button" 
-            className="viewer-btn" 
-            data-active={fieldOptions.showFieldVectors} 
-            onClick={() => onFieldOptionsChange({ showFieldVectors: !fieldOptions.showFieldVectors })}
-          >
-            E-field
-          </button>
-          <button 
-            type="button" 
-            className="viewer-btn" 
-            data-active={fieldOptions.showDipoleVector} 
-            onClick={() => onFieldOptionsChange({ showDipoleVector: !fieldOptions.showDipoleVector })}
-          >
-            Dipole
-          </button>
-          <button 
-            type="button" 
-            className="viewer-btn" 
-            data-active={fieldOptions.showFieldParticles} 
-            onClick={() => onFieldOptionsChange({ showFieldParticles: !fieldOptions.showFieldParticles })}
-          >
-            Flow
-          </button>
-        </div>
-
-        <div className="viewer-control-group" role="group" aria-label="Motion">
-          <button 
-            type="button" 
-            className="viewer-btn" 
-            data-active={fieldOptions.enableInterpolation} 
-            onClick={() => onFieldOptionsChange({ enableInterpolation: !fieldOptions.enableInterpolation })}
-            title="Smooth frame interpolation"
-          >
-            Smooth
-          </button>
-        </div>
+        {(hasFieldData || hasDipoleData) && (
+          <div className="viewer-control-group" role="group" aria-label="Field viz">
+            {hasFieldData && (
+              <button
+                type="button"
+                className="viewer-btn"
+                data-active={fieldOptions.showFieldVectors || fieldOptions.showFieldParticles}
+                onClick={() => {
+                  const next = !(fieldOptions.showFieldVectors || fieldOptions.showFieldParticles);
+                  onFieldOptionsChange({ showFieldVectors: next, showFieldParticles: next });
+                }}
+              >
+                E-field
+              </button>
+            )}
+            {hasDipoleData && (
+              <button
+                type="button"
+                className="viewer-btn"
+                data-active={fieldOptions.showDipoleVector}
+                onClick={() => onFieldOptionsChange({ showDipoleVector: !fieldOptions.showDipoleVector })}
+              >
+                Dipole
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="viewer-timeline" role="region" aria-label="Timeline" data-tour-active={activeTourTarget === 'timeline'}>
