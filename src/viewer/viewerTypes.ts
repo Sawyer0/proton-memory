@@ -13,6 +13,13 @@ export const MILESTONE_OXYGENS: readonly number[] = [5, 8, 12];
 
 export const BLOOM_LAYER = 1;
 
+export interface FieldVisualizationOptions {
+  readonly showFieldVectors: boolean;
+  readonly showDipoleVector: boolean;
+  readonly showFieldParticles: boolean;
+  readonly enableInterpolation: boolean;
+}
+
 export interface Vec3 {
   readonly x: number;
   readonly y: number;
@@ -52,6 +59,7 @@ export interface SceneController {
   readonly setRepresentation: (mode: RepresentationMode) => void;
   readonly setShowArrows: (visible: boolean) => void;
   readonly setShowLabels: (visible: boolean) => void;
+  readonly setFieldVisualization: (options: Partial<FieldVisualizationOptions>) => void;
   readonly applyCameraPreset: (preset: CameraPreset, frame: SimulationFrame) => void;
   readonly dispose: () => void;
 }

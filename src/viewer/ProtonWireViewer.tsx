@@ -7,7 +7,7 @@ import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import './viewerControls.css';
 import './viewerGuide.css';
 import './viewerResponsive.css';
-import type { CameraPreset, PlaybackSpeed, ProtonWireViewerProps, RepresentationMode, SceneController } from './viewerTypes';
+import type { CameraPreset, FieldVisualizationOptions, PlaybackSpeed, ProtonWireViewerProps, RepresentationMode, SceneController } from './viewerTypes';
 import {
   WALKTHROUGH_STEPS,
   hasSeenWalkthrough,
@@ -39,6 +39,12 @@ export function ProtonWireViewer({
   const [showArrows, setShowArrows] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [showGuide, setShowGuide] = useState(false);
+  const [fieldOptions, setFieldOptions] = useState<FieldVisualizationOptions>({
+    showFieldVectors: false,
+    showDipoleVector: false,
+    showFieldParticles: false,
+    enableInterpolation: false,
+  });
   const [tourOpen, setTourOpen] = useState(() => !hasSeenWalkthrough());
   const [tourStep, setTourStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -114,6 +120,10 @@ export function ProtonWireViewer({
     controllerRef.current?.setShowLabels(showLabels);
   }, [showLabels]);
 
+  useEffect(() => {
+    controllerRef.current?.setFieldVisualization(fieldOptions);
+  }, [fieldOptions]);
+
   // Playback timer scaled by speed (pauses automatically when frames.length <= 1 or unmounted).
   useEffect(() => {
     if (!isPlaying || frames.length <= 1) {
@@ -188,6 +198,7 @@ export function ProtonWireViewer({
         showArrows={showArrows}
         showLabels={showLabels}
         showGuide={showGuide}
+        fieldOptions={fieldOptions}
         activeTourTarget={activeTourTarget}
         isPlaying={isPlaying}
         speed={speed}
@@ -195,6 +206,7 @@ export function ProtonWireViewer({
         onToggleArrows={() => setShowArrows((v) => !v)}
         onToggleLabels={() => setShowLabels((v) => !v)}
         onToggleGuide={() => setShowGuide((v) => !v)}
+        onFieldOptionsChange={(opts) => setFieldOptions((prev) => ({ ...prev, ...opts }))}
         onCameraPreset={handleCameraPreset}
         onFrameScrub={handleFrameScrub}
         onTogglePlay={() => setIsPlaying((v) => !v)}

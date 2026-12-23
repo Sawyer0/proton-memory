@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { DisplayMode, SimulationFrame } from '../domain/types';
+import { createDipoleVectorVisual } from './dipoleVector';
+import { createElectricFieldVisuals } from './electricFieldVisuals';
+import { createFieldParticleSystem } from './fieldParticles';
 import { createSceneLabelsManager } from './sceneLabels';
 import { createSceneMeshesManager } from './sceneMeshes';
 import { createSelectiveBloomPipeline } from './selectiveBloom';
 import { computeCameraPose } from './viewerMath';
 import type {
   CameraPreset,
+  FieldVisualizationOptions,
   RepresentationMode,
   SceneController,
 } from './viewerTypes';
@@ -53,9 +57,22 @@ export function buildProtonWireScene(
   const meshes = createSceneMeshesManager(scene, displayMode, initialFrame);
   const labels = createSceneLabelsManager(container, scene, width, height);
   const bloom = createSelectiveBloomPipeline(renderer, scene, camera, width, height);
+  const fieldVisuals = createElectricFieldVisuals(scene, initialFrame);
+  const dipoleVisual = createDipoleVectorVisual(scene, initialFrame);
+  const particles = createFieldParticleSystem(scene, initialFrame);
+
+  const fieldOptions: FieldVisualizationOptions = {
+    showFieldVectors: false,
+    showDipoleVector: false,
+    showFieldParticles: false,
+    enableInterpolation: false,
+  };
 
   meshes.update(initialFrame);
   labels.update(initialFrame);
+
+  let lastTime = performance.now();
+  let currentFrame = initialFrame;
 
   // Smooth camera transition target (cancelled when user drags OrbitControls).
   let lerpGoalPos: THREE.Vector3 | null = null;
@@ -89,6 +106,10 @@ export function buildProtonWireScene(
     if (disposed) return;
     rafId = requestAnimationFrame(animate);
 
+    const now = performance.now();
+    const deltaTime = now - lastTime;
+    lastTime = now;
+
     if (lerpGoalPos && lerpGoalTarget) {
       camera.position.lerp(lerpGoalPos, 0.12);
       controls.target.lerp(lerpGoalTarget, 0.12);
@@ -104,6 +125,7 @@ export function buildProtonWireScene(
     }
 
     controls.update();
+    particles.update(currentFrame, deltaTime);
     bloom.render();
     labels.renderer.render(scene, camera);
   };
@@ -111,8 +133,11 @@ export function buildProtonWireScene(
 
   const updateFrame = (frame: SimulationFrame): void => {
     if (disposed) return;
+    currentFrame = frame;
     meshes.update(frame);
     labels.update(frame);
+    fieldVisuals.update(frame);
+    dipoleVisual.update(frame);
   };
 
   const setRepresentation = (mode: RepresentationMode): void => {
@@ -125,6 +150,14 @@ export function buildProtonWireScene(
 
   const setShowLabels = (visible: boolean): void => {
     if (!disposed) labels.setVisible(visible);
+  };
+
+  const setFieldVisualization = (options: Partial<FieldVisualizationOptions>): void => {
+    if (disposed) return;
+    Object.assign(fieldOptions, options);
+    fieldVisuals.setVisible(fieldOptions.showFieldVectors);
+    dipoleVisual.setVisible(fieldOptions.showDipoleVector);
+    particles.setVisible(fieldOptions.showFieldParticles);
   };
 
   const applyCameraPreset = (preset: CameraPreset, frame: SimulationFrame): void => {
@@ -144,6 +177,9 @@ export function buildProtonWireScene(
     labels.dispose();
     meshes.dispose();
     bloom.dispose();
+    fieldVisuals.dispose();
+    dipoleVisual.dispose();
+    particles.dispose();
     scene.remove(ambientLight, keyLight, rimLight);
     renderer.dispose();
     renderer.domElement.remove();
@@ -154,6 +190,7 @@ export function buildProtonWireScene(
     setRepresentation,
     setShowArrows,
     setShowLabels,
+    setFieldVisualization,
     applyCameraPreset,
     dispose,
   };

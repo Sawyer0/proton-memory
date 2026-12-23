@@ -4,6 +4,7 @@ import { isMilestoneOxygen } from './viewerMath';
 import {
   PLAYBACK_SPEEDS,
   type CameraPreset,
+  type FieldVisualizationOptions,
   type PlaybackSpeed,
   type RepresentationMode,
 } from './viewerTypes';
@@ -20,6 +21,7 @@ interface ViewerHudProps {
   readonly showArrows: boolean;
   readonly showLabels: boolean;
   readonly showGuide: boolean;
+  readonly fieldOptions: FieldVisualizationOptions;
   readonly activeTourTarget: TourTarget | null;
   readonly isPlaying: boolean;
   readonly speed: PlaybackSpeed;
@@ -27,6 +29,7 @@ interface ViewerHudProps {
   readonly onToggleArrows: () => void;
   readonly onToggleLabels: () => void;
   readonly onToggleGuide: () => void;
+  readonly onFieldOptionsChange: (options: Partial<FieldVisualizationOptions>) => void;
   readonly onCameraPreset: (preset: CameraPreset) => void;
   readonly onFrameScrub: (nextIndex: number) => void;
   readonly onTogglePlay: () => void;
@@ -35,8 +38,8 @@ interface ViewerHudProps {
 
 export function ViewerHud({
   frame, frames, frameIndex, totalFrames, showWaterOnlyBadge, isPartialOrUnconverged,
-  repMode, showArrows, showLabels, showGuide, activeTourTarget, isPlaying, speed,
-  onRepModeChange, onToggleArrows, onToggleLabels, onToggleGuide,
+  repMode, showArrows, showLabels, showGuide, fieldOptions, activeTourTarget, isPlaying, speed,
+  onRepModeChange, onToggleArrows, onToggleLabels, onToggleGuide, onFieldOptionsChange,
   onCameraPreset, onFrameScrub, onTogglePlay, onSpeedChange,
 }: ViewerHudProps) {
   const hostIdx = frame.proton?.hostOxygenIndex;
@@ -98,6 +101,33 @@ export function ViewerHud({
           <button type="button" className="viewer-btn" data-active={showArrows} onClick={onToggleArrows}>Arrows</button>
           <button type="button" className="viewer-btn" data-active={showLabels} onClick={onToggleLabels}>Labels</button>
           <button type="button" className="viewer-btn" data-active={showGuide} data-tour-active={activeTourTarget === 'guide'} onClick={onToggleGuide}>?</button>
+        </div>
+
+        <div className="viewer-control-group" role="group" aria-label="Field viz">
+          <button 
+            type="button" 
+            className="viewer-btn" 
+            data-active={fieldOptions.showFieldVectors} 
+            onClick={() => onFieldOptionsChange({ showFieldVectors: !fieldOptions.showFieldVectors })}
+          >
+            E-field
+          </button>
+          <button 
+            type="button" 
+            className="viewer-btn" 
+            data-active={fieldOptions.showDipoleVector} 
+            onClick={() => onFieldOptionsChange({ showDipoleVector: !fieldOptions.showDipoleVector })}
+          >
+            Dipole
+          </button>
+          <button 
+            type="button" 
+            className="viewer-btn" 
+            data-active={fieldOptions.showFieldParticles} 
+            onClick={() => onFieldOptionsChange({ showFieldParticles: !fieldOptions.showFieldParticles })}
+          >
+            Flow
+          </button>
         </div>
       </div>
 
