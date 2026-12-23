@@ -58,34 +58,42 @@
   gap: 8px;
   pointer-events: none;
   z-index: 5;
+  animation: fadeSlideIn 380ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
 }
 
 .viewer-badge {
   display: inline-flex;
   align-items: center;
-  padding: 5px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
   border: 1px solid transparent;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  animation: scaleIn 320ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  transition: transform 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.viewer-badge:nth-child(1) { animation-delay: 60ms; }
+.viewer-badge:nth-child(2) { animation-delay: 100ms; }
+.viewer-badge:nth-child(3) { animation-delay: 140ms; }
+
 .viewer-badge-partial {
-  background: rgba(245, 158, 11, 0.22);
-  border-color: rgba(251, 191, 36, 0.7);
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(251, 191, 36, 0.75);
   color: #fde68a;
 }
 
 .viewer-badge-water {
-  background: rgba(14, 165, 233, 0.2);
-  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(14, 165, 233, 0.22);
+  border-color: rgba(56, 189, 248, 0.65);
   color: #bae6fd;
 }
 
 .viewer-badge-milestone {
-  background: rgba(250, 204, 21, 0.2);
-  border-color: rgba(253, 224, 71, 0.7);
+  background: rgba(250, 204, 21, 0.22);
+  border-color: rgba(253, 224, 71, 0.75);
   color: #fef08a;
 }
 
@@ -93,16 +101,24 @@
   position: absolute;
   top: 52px;
   left: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  backdrop-filter: blur(8px);
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  backdrop-filter: blur(12px);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.6;
   color: #cbd5e1;
   font-family: var(--font-mono);
   z-index: 5;
+  animation: fadeSlideIn 440ms cubic-bezier(0.4, 0, 0.2, 1) 80ms backwards;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transition: all 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.viewer-readout:hover {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(148, 163, 184, 0.35);
 }
 
 .readout-row {
@@ -112,9 +128,10 @@
 }
 
 .energy-sparkline {
-  margin-top: 6px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.25);
+  margin-top: 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 4px;
 }
 
 .viewer-controls-right {
@@ -125,6 +142,7 @@
   flex-direction: column;
   gap: 8px;
   z-index: 5;
+  animation: fadeSlideIn 440ms cubic-bezier(0.4, 0, 0.2, 1) 160ms backwards;
 }
 
 .viewer-control-group {
@@ -132,32 +150,64 @@
   flex-wrap: wrap;
   gap: 4px;
   padding: 6px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: rgba(15, 23, 42, 0.78);
   border: 1px solid rgba(148, 163, 184, 0.24);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px);
+  transition: all 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.viewer-control-group:hover {
+  background: rgba(15, 23, 42, 0.88);
+  border-color: rgba(148, 163, 184, 0.35);
 }
 
 .viewer-btn {
   appearance: none;
   border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: 6px;
-  padding: 4px 8px;
+  padding: 5px 10px;
   font-size: 11px;
   font-weight: 600;
   color: #e2e8f0;
   background: rgba(30, 41, 59, 0.75);
   cursor: pointer;
+  transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+
+.viewer-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: rgba(56, 189, 248, 0.15);
+  opacity: 0;
+  transition: opacity 180ms ease;
 }
 
 .viewer-btn:hover {
   background: rgba(51, 65, 85, 0.9);
+  transform: translateY(-1px);
+}
+
+.viewer-btn:hover::before {
+  opacity: 1;
+}
+
+.viewer-btn:active {
+  transform: translateY(0);
 }
 
 .viewer-btn[data-active='true'] {
   background: #0ea5e9;
   border-color: #38bdf8;
   color: #041019;
+  box-shadow: 0 0 12px rgba(14, 165, 233, 0.4);
+}
+
+.viewer-btn[data-active='true']:hover {
+  background: #38bdf8;
 }
 
 .viewer-timeline {
@@ -167,18 +217,32 @@
   bottom: 12px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.84);
-  border: 1px solid rgba(148, 163, 184, 0.26);
-  backdrop-filter: blur(8px);
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  backdrop-filter: blur(12px);
   z-index: 5;
+  animation: fadeSlideIn 480ms cubic-bezier(0.4, 0, 0.2, 1) 240ms backwards;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  transition: all 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.viewer-timeline:hover {
+  background: rgba(15, 23, 42, 0.94);
+  border-color: rgba(148, 163, 184, 0.4);
 }
 
 .viewer-slider {
   flex: 1;
   accent-color: #38bdf8;
+  cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.viewer-slider:hover {
+  transform: scaleY(1.15);
 }
 
 .viewer-speed-select {
@@ -186,6 +250,13 @@
   color: #e2e8f0;
   border: 1px solid rgba(148, 163, 184, 0.35);
   border-radius: 6px;
-  padding: 4px 6px;
+  padding: 5px 8px;
   font-size: 12px;
+  cursor: pointer;
+  transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.viewer-speed-select:hover {
+  background: #2d3b4e;
+  border-color: rgba(148, 163, 184, 0.5);
 }
