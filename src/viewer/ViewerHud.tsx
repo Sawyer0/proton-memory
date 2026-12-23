@@ -129,6 +129,18 @@ export function ViewerHud({
             Flow
           </button>
         </div>
+
+        <div className="viewer-control-group" role="group" aria-label="Motion">
+          <button 
+            type="button" 
+            className="viewer-btn" 
+            data-active={fieldOptions.enableInterpolation} 
+            onClick={() => onFieldOptionsChange({ enableInterpolation: !fieldOptions.enableInterpolation })}
+            title="Smooth frame interpolation"
+          >
+            Smooth
+          </button>
+        </div>
       </div>
 
       <div className="viewer-timeline" role="region" aria-label="Timeline" data-tour-active={activeTourTarget === 'timeline'}>

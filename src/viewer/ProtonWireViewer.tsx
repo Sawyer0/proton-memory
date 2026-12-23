@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { canInterpolate, interpolateFrames } from './frameInterpolator';
 import { ViewerHud } from './ViewerHud';
 import { ViewerLegend } from './ViewerLegend';
 import { ViewerWalkthrough } from './ViewerWalkthrough';
@@ -43,12 +44,13 @@ export function ProtonWireViewer({
     showFieldVectors: false,
     showDipoleVector: false,
     showFieldParticles: false,
-    enableInterpolation: false,
+    enableInterpolation: true,
   });
   const [tourOpen, setTourOpen] = useState(() => !hasSeenWalkthrough());
   const [tourStep, setTourStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+  const [interpolationT, setInterpolationT] = useState(0);
 
   const activeTourTarget = tourOpen ? WALKTHROUGH_STEPS[tourStep]?.target ?? null : null;
   useEffect(() => {
@@ -67,7 +69,22 @@ export function ProtonWireViewer({
 
   const safeIndex =
     frames.length > 0 ? Math.max(0, Math.min(frameIndex, frames.length - 1)) : 0;
-  const activeFrame = frames[safeIndex];
+  
+  // Compute active frame with optional interpolation
+  const rawFrame = frames[safeIndex];
+  const nextFrameIndex = safeIndex + 1 < frames.length ? safeIndex + 1 : safeIndex;
+  const nextFrame = frames[nextFrameIndex];
+  
+  const shouldInterpolate = 
+    fieldOptions.enableInterpolation && 
+    isPlaying && 
+    safeIndex !== nextFrameIndex &&
+    canInterpolate(rawFrame, nextFrame);
+
+  const activeFrame = shouldInterpolate
+    ? interpolateFrames(rawFrame, nextFrame, interpolationT)
+    : rawFrame;
+
   const showWaterOnlyBadge = Boolean(isWaterOnly || displayMode === 'water_only');
 
   const disposeScene = useCallback(() => {
@@ -124,20 +141,41 @@ export function ProtonWireViewer({
     controllerRef.current?.setFieldVisualization(fieldOptions);
   }, [fieldOptions]);
 
-  // Playback timer scaled by speed (pauses automatically when frames.length <= 1 or unmounted).
+  // Playback timer with smooth interpolation support
   useEffect(() => {
     if (!isPlaying || frames.length <= 1) {
+      setInterpolationT(0);
       return undefined;
     }
-    const intervalMs = Math.max(16, Math.round(1000 / (BASE_FPS * speed)));
+
+    const baseIntervalMs = 1000 / (BASE_FPS * speed);
+    const interpolationEnabled = fieldOptions.enableInterpolation;
+    
+    // With interpolation: update at 60fps, advance frame when t >= 1
+    // Without interpolation: jump frames at base rate
+    const updateMs = interpolationEnabled ? 16 : Math.max(16, Math.round(baseIntervalMs));
+    const tIncrement = interpolationEnabled ? (16 / baseIntervalMs) : 1;
+
     const timer = window.setInterval(() => {
-      setFrameIndex((prev) => (prev + 1) % frames.length);
-    }, intervalMs);
+      if (interpolationEnabled) {
+        setInterpolationT((prev) => {
+          const nextT = prev + tIncrement;
+          if (nextT >= 1) {
+            setFrameIndex((idx) => (idx + 1) % frames.length);
+            return 0;
+          }
+          return nextT;
+        });
+      } else {
+        setInterpolationT(0);
+        setFrameIndex((idx) => (idx + 1) % frames.length);
+      }
+    }, updateMs);
 
     return () => {
       window.clearInterval(timer);
     };
-  }, [isPlaying, frames.length, speed]);
+  }, [isPlaying, frames.length, speed, fieldOptions.enableInterpolation]);
 
   const handleCameraPreset = useCallback(
     (preset: CameraPreset) => {
@@ -151,16 +189,19 @@ export function ProtonWireViewer({
   const handleFrameScrub = useCallback((nextIndex: number) => {
     setIsPlaying(false);
     setFrameIndex(nextIndex);
+    setInterpolationT(0);
   }, []);
 
   const handleStepForward = useCallback(() => {
     setIsPlaying(false);
     setFrameIndex((prev) => (prev + 1) % frames.length);
+    setInterpolationT(0);
   }, [frames.length]);
 
   const handleStepBackward = useCallback(() => {
     setIsPlaying(false);
     setFrameIndex((prev) => (prev - 1 + frames.length) % frames.length);
+    setInterpolationT(0);
   }, [frames.length]);
 
   useKeyboardShortcuts({
