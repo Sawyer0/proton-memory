@@ -1,21 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { canInterpolate, interpolateFrames } from './frameInterpolator';
 import { ViewerHud } from './ViewerHud';
 import { ViewerLegend } from './ViewerLegend';
 import { ViewerWalkthrough } from './ViewerWalkthrough';
 import { buildProtonWireScene } from './sceneBuilder';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
+import { useViewerPlayback } from './useViewerPlayback';
 import './viewerControls.css';
+import './viewerEffects.css';
 import './viewerGuide.css';
 import './viewerResponsive.css';
 import type { CameraPreset, FieldVisualizationOptions, PlaybackSpeed, ProtonWireViewerProps, RepresentationMode, SceneController } from './viewerTypes';
-import {
-  WALKTHROUGH_STEPS,
-  hasSeenWalkthrough,
-  markWalkthroughSeen,
-} from './walkthroughSteps';
-
-const BASE_FPS = 10;
+import { WALKTHROUGH_STEPS, hasSeenWalkthrough, markWalkthroughSeen } from './walkthroughSteps';
 
 export function ProtonWireViewer({
   frames,
@@ -31,9 +26,7 @@ export function ProtonWireViewer({
   const controllerRef = useRef<SceneController | null>(null);
 
   const clampedInitial =
-    frames.length > 0
-      ? Math.max(0, Math.min(initialFrameIndex, frames.length - 1))
-      : 0;
+    frames.length > 0 ? Math.max(0, Math.min(initialFrameIndex, frames.length - 1)) : 0;
 
   const [frameIndex, setFrameIndex] = useState(clampedInitial);
   const [repMode, setRepMode] = useState<RepresentationMode>('atoms_and_bonds');
@@ -50,13 +43,13 @@ export function ProtonWireViewer({
   const [tourStep, setTourStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
-  const [interpolationT, setInterpolationT] = useState(0);
 
   const activeTourTarget = tourOpen ? WALKTHROUGH_STEPS[tourStep]?.target ?? null : null;
   useEffect(() => {
     onTourTargetChange?.(activeTourTarget);
     return () => onTourTargetChange?.(null);
   }, [activeTourTarget, onTourTargetChange]);
+
   const finishTour = useCallback(() => {
     setTourOpen(false);
     markWalkthroughSeen();
@@ -69,22 +62,7 @@ export function ProtonWireViewer({
 
   const safeIndex =
     frames.length > 0 ? Math.max(0, Math.min(frameIndex, frames.length - 1)) : 0;
-  
-  // Compute active frame with optional interpolation
-  const rawFrame = frames[safeIndex];
-  const nextFrameIndex = safeIndex + 1 < frames.length ? safeIndex + 1 : safeIndex;
-  const nextFrame = frames[nextFrameIndex];
-  
-  const shouldInterpolate = 
-    fieldOptions.enableInterpolation && 
-    isPlaying && 
-    safeIndex !== nextFrameIndex &&
-    canInterpolate(rawFrame, nextFrame);
-
-  const activeFrame = shouldInterpolate
-    ? interpolateFrames(rawFrame, nextFrame, interpolationT)
-    : rawFrame;
-
+  const activeFrame = frames[safeIndex];
   const showWaterOnlyBadge = Boolean(isWaterOnly || displayMode === 'water_only');
 
   const disposeScene = useCallback(() => {
@@ -97,24 +75,22 @@ export function ProtonWireViewer({
     onDisposeReady?.(disposeScene);
   }, [disposeScene, onDisposeReady]);
 
-  // Mount/reconfigure Three.js scene when dataset displayMode or frame array changes.
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || frames.length === 0) {
-      return undefined;
-    }
+    if (!container || frames.length === 0) return undefined;
 
     const controller = buildProtonWireScene(container, displayMode, frames[0]);
     controllerRef.current = controller;
     controller.setRepresentation(repMode);
     controller.setShowArrows(showArrows);
     controller.setShowLabels(showLabels);
+    controller.setFieldVisualization(fieldOptions);
 
     return () => {
       controller.dispose();
       controllerRef.current = null;
     };
-    // Intentionally rebuild only when frames reference or displayMode changes.
+    // Rebuild only when frames reference or displayMode changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frames, displayMode]);
 
@@ -125,89 +101,43 @@ export function ProtonWireViewer({
     }
   }, [activeFrame, onFrameChange, safeIndex]);
 
-  useEffect(() => {
-    controllerRef.current?.setRepresentation(repMode);
-  }, [repMode]);
+  useEffect(() => { controllerRef.current?.setRepresentation(repMode); }, [repMode]);
+  useEffect(() => { controllerRef.current?.setShowArrows(showArrows); }, [showArrows]);
+  useEffect(() => { controllerRef.current?.setShowLabels(showLabels); }, [showLabels]);
+  useEffect(() => { controllerRef.current?.setFieldVisualization(fieldOptions); }, [fieldOptions]);
 
-  useEffect(() => {
-    controllerRef.current?.setShowArrows(showArrows);
-  }, [showArrows]);
-
-  useEffect(() => {
-    controllerRef.current?.setShowLabels(showLabels);
-  }, [showLabels]);
-
-  useEffect(() => {
-    controllerRef.current?.setFieldVisualization(fieldOptions);
-  }, [fieldOptions]);
-
-  // Playback timer with smooth interpolation support
-  useEffect(() => {
-    if (!isPlaying || frames.length <= 1) {
-      setInterpolationT(0);
-      return undefined;
-    }
-
-    const baseIntervalMs = 1000 / (BASE_FPS * speed);
-    const interpolationEnabled = fieldOptions.enableInterpolation;
-    
-    // With interpolation: update at 60fps, advance frame when t >= 1
-    // Without interpolation: jump frames at base rate
-    const updateMs = interpolationEnabled ? 16 : Math.max(16, Math.round(baseIntervalMs));
-    const tIncrement = interpolationEnabled ? (16 / baseIntervalMs) : 1;
-
-    const timer = window.setInterval(() => {
-      if (interpolationEnabled) {
-        setInterpolationT((prev) => {
-          const nextT = prev + tIncrement;
-          if (nextT >= 1) {
-            setFrameIndex((idx) => (idx + 1) % frames.length);
-            return 0;
-          }
-          return nextT;
-        });
-      } else {
-        setInterpolationT(0);
-        setFrameIndex((idx) => (idx + 1) % frames.length);
-      }
-    }, updateMs);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [isPlaying, frames.length, speed, fieldOptions.enableInterpolation]);
+  useViewerPlayback({
+    frames,
+    frameIndex: safeIndex,
+    isPlaying,
+    speed,
+    enableInterpolation: fieldOptions.enableInterpolation,
+    controllerRef,
+    onAdvanceFrame: setFrameIndex,
+  });
 
   const handleCameraPreset = useCallback(
     (preset: CameraPreset) => {
-      if (activeFrame) {
-        controllerRef.current?.applyCameraPreset(preset, activeFrame);
-      }
+      if (activeFrame) controllerRef.current?.applyCameraPreset(preset, activeFrame);
     },
     [activeFrame],
   );
-
   const handleFrameScrub = useCallback((nextIndex: number) => {
     setIsPlaying(false);
     setFrameIndex(nextIndex);
-    setInterpolationT(0);
   }, []);
-
-  const handleStepForward = useCallback(() => {
-    setIsPlaying(false);
-    setFrameIndex((prev) => (prev + 1) % frames.length);
-    setInterpolationT(0);
-  }, [frames.length]);
-
-  const handleStepBackward = useCallback(() => {
-    setIsPlaying(false);
-    setFrameIndex((prev) => (prev - 1 + frames.length) % frames.length);
-    setInterpolationT(0);
-  }, [frames.length]);
+  const handleStep = useCallback(
+    (delta: number) => {
+      setIsPlaying(false);
+      setFrameIndex((prev) => (prev + delta + frames.length) % frames.length);
+    },
+    [frames.length],
+  );
 
   useKeyboardShortcuts({
     togglePlay: () => setIsPlaying((v) => !v),
-    stepForward: handleStepForward,
-    stepBackward: handleStepBackward,
+    stepForward: () => handleStep(1),
+    stepBackward: () => handleStep(-1),
     focusProton: () => {
       if (activeFrame) controllerRef.current?.applyCameraPreset('proton', activeFrame);
     },
@@ -253,18 +183,8 @@ export function ProtonWireViewer({
         onTogglePlay={() => setIsPlaying((v) => !v)}
         onSpeedChange={setSpeed}
       />
-      <ViewerLegend
-        open={showGuide}
-        isFullSystem={displayMode === 'full_system'}
-        onClose={() => setShowGuide(false)}
-        onStartWalkthrough={startTour}
-      />
-      <ViewerWalkthrough
-        open={tourOpen}
-        stepIndex={tourStep}
-        onStepChange={setTourStep}
-        onFinish={finishTour}
-      />
+      <ViewerLegend open={showGuide} isFullSystem={displayMode === 'full_system'} onClose={() => setShowGuide(false)} onStartWalkthrough={startTour} />
+      <ViewerWalkthrough open={tourOpen} stepIndex={tourStep} onStepChange={setTourStep} onFinish={finishTour} />
     </div>
   );
 }

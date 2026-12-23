@@ -59,7 +59,7 @@ export function buildProtonWireScene(
   const bloom = createSelectiveBloomPipeline(renderer, scene, camera, width, height);
   const fieldVisuals = createElectricFieldVisuals(scene, initialFrame);
   const dipoleVisual = createDipoleVectorVisual(scene, initialFrame);
-  const particles = createFieldParticleSystem(scene, initialFrame);
+  const particles = createFieldParticleSystem(scene);
 
   const fieldOptions: FieldVisualizationOptions = {
     showFieldVectors: false,

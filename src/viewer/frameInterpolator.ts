@@ -1,25 +1,24 @@
 import type { AtomRecord, SimulationFrame } from '../domain/types';
 
 /**
- * Smooth cubic easing for natural motion: u³(10−15u+6u²)
+ * Quintic smootherstep easing for natural motion: 6u⁵ − 15u⁴ + 10u³
  */
-function easeCubic(t: number): number {
+export function easeSmootherstep(t: number): number {
   const u = Math.max(0, Math.min(1, t));
   return u * u * u * (10 - 15 * u + 6 * u * u);
 }
 
 /**
- * Interpolates atom positions between two frames using cubic easing.
- * Returns a synthetic frame with smoothly interpolated positions.
+ * Interpolates atom positions and scalar telemetry between two frames.
+ * Never mutates either input frame.
  */
 export function interpolateFrames(
   frameA: SimulationFrame,
   frameB: SimulationFrame,
   t: number,
 ): SimulationFrame {
-  const easedT = easeCubic(t);
+  const easedT = easeSmootherstep(t);
 
-  // Interpolate atoms
   const interpolatedAtoms: AtomRecord[] = frameA.atoms.map((atomA, i) => {
     const atomB = frameB.atoms[i];
     if (!atomB) return atomA;
@@ -32,24 +31,23 @@ export function interpolateFrames(
     };
   });
 
-  // Interpolate energy
   const energyHartree =
     frameA.energyHartree !== undefined && frameB.energyHartree !== undefined
       ? frameA.energyHartree + (frameB.energyHartree - frameA.energyHartree) * easedT
       : frameA.energyHartree;
 
-  // Interpolate dipole
   const dipoleDebye =
     frameA.dipoleDebye && frameB.dipoleDebye
       ? {
           x: frameA.dipoleDebye.x + (frameB.dipoleDebye.x - frameA.dipoleDebye.x) * easedT,
           y: frameA.dipoleDebye.y + (frameB.dipoleDebye.y - frameA.dipoleDebye.y) * easedT,
           z: frameA.dipoleDebye.z + (frameB.dipoleDebye.z - frameA.dipoleDebye.z) * easedT,
-          total: frameA.dipoleDebye.total + (frameB.dipoleDebye.total - frameA.dipoleDebye.total) * easedT,
+          total:
+            frameA.dipoleDebye.total +
+            (frameB.dipoleDebye.total - frameA.dipoleDebye.total) * easedT,
         }
       : frameA.dipoleDebye;
 
-  // Interpolate electric field
   const electricFieldZ =
     frameA.electricFieldZ !== undefined && frameB.electricFieldZ !== undefined
       ? frameA.electricFieldZ + (frameB.electricFieldZ - frameA.electricFieldZ) * easedT
@@ -61,28 +59,23 @@ export function interpolateFrames(
     energyHartree,
     dipoleDebye,
     electricFieldZ,
-    // Keep proton data from frameA for now (could interpolate host transition)
   };
 }
 
 /**
- * Checks if smooth interpolation is appropriate between two frames.
- * Returns false if topology changes (atom count mismatch or large jumps).
+ * Checks whether smooth interpolation is safe between two frames.
+ * Rejects atom-count mismatches or single-atom jumps > 3 Å.
  */
 export function canInterpolate(frameA: SimulationFrame, frameB: SimulationFrame): boolean {
   if (frameA.atoms.length !== frameB.atoms.length) return false;
 
-  // Check for large discontinuities (e.g., frame wrapping, topology changes)
-  for (let i = 0; i < frameA.atoms.length; i++) {
+  for (let i = 0; i < frameA.atoms.length; i += 1) {
     const a = frameA.atoms[i];
     const b = frameB.atoms[i];
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dz = b.z - a.z;
-    const distSq = dx * dx + dy * dy + dz * dz;
-    
-    // Reject if any atom moves >3Å (likely a discontinuity)
-    if (distSq > 9) return false;
+    if (dx * dx + dy * dy + dz * dz > 9) return false;
   }
 
   return true;
