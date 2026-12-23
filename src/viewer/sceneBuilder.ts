@@ -19,6 +19,7 @@ export function buildProtonWireScene(
   container: HTMLElement,
   displayMode: DisplayMode,
   initialFrame: SimulationFrame,
+  allFrames: readonly SimulationFrame[] = [initialFrame],
 ): SceneController {
   const width = Math.max(1, container.clientWidth);
   const height = Math.max(1, container.clientHeight);
@@ -58,7 +59,7 @@ export function buildProtonWireScene(
   const labels = createSceneLabelsManager(container, scene, width, height);
   const bloom = createSelectiveBloomPipeline(renderer, scene, camera, width, height);
   const fieldVisuals = createElectricFieldVisuals(scene, initialFrame);
-  const dipoleVisual = createDipoleVectorVisual(scene, initialFrame);
+  const dipoleVisual = createDipoleVectorVisual(scene, initialFrame, allFrames);
   const particles = createFieldParticleSystem(scene);
 
   const fieldOptions: FieldVisualizationOptions = {

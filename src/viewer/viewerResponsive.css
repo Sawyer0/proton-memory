@@ -48,10 +48,17 @@
 
   .legend-panel {
     position: static;
-    order: 6;
+    order: 2;
     width: 100%;
     max-height: none;
   }
+
+  .legend-table, .legend-table tbody, .legend-table tr, .legend-table th, .legend-table td {
+    display: block;
+    width: 100%;
+  }
+  .legend-table th { border-top: 1px solid rgba(148, 163, 184, 0.14); padding-bottom: 1px; }
+  .legend-table td { border-top: none; padding-top: 0; padding-bottom: 6px; }
 
   .tour-card,
   .tour-card[data-anchor='scene'],

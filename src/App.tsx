@@ -109,12 +109,14 @@ export function App() {
   }, []);
 
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div>
-          <h1 className="app-title">ProtonViz</h1>
-        </div>
-      </header>
+    <div className="app-shell" data-state={state.appState}>
+      {state.appState !== 'ready' && (
+        <header className="app-header">
+          <div>
+            <h1 className="app-title">ProtonViz</h1>
+          </div>
+        </header>
+      )}
 
       <input
         ref={fileInputRef}
@@ -125,7 +127,7 @@ export function App() {
         onChange={handleFileChange}
       />
 
-      <main className="placeholder-main">
+      <main className="placeholder-main" data-state={state.appState}>
         {state.appState === 'idle' && (
           <div
             className="idle-stack"

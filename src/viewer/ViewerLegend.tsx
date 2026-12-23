@@ -1,88 +1,73 @@
 interface ViewerLegendProps {
   readonly open: boolean;
   readonly isFullSystem: boolean;
-  readonly onClose: () => void;
   readonly onStartWalkthrough: () => void;
 }
 
 export function ViewerLegend({
   open,
   isFullSystem,
-  onClose,
   onStartWalkthrough,
 }: ViewerLegendProps) {
   if (!open) return null;
 
   return (
-    <aside className="legend-panel" aria-label="Visual legend and guide">
-      <header className="legend-header">
-        <h3>What You&apos;re Seeing</h3>
-        <button type="button" className="viewer-btn" onClick={onClose}>
-          Close
-        </button>
+    <section className="legend-panel" aria-label="Visual legend and guide">
+      <header className="legend-header legend-header-end">
+        <div className="legend-actions">
+          <button
+            type="button"
+            className="viewer-btn tour-next-btn"
+            onClick={onStartWalkthrough}
+          >
+            Replay tour
+          </button>
+        </div>
       </header>
 
-      <ul className="legend-list">
-        <li>
-          <span className="legend-swatch swatch-ramp" aria-hidden="true" />
-          <span>
-            <strong>O₁ → O₈ → O₁₆</strong> water oxygens ordered along the tube axis
-            (blue → green → orange).
-          </span>
-        </li>
-        <li>
-          <span className="legend-swatch swatch-proton" aria-hidden="true" />
-          <span>
-            <strong>Glowing halo (H⁺ @ Oₙ)</strong> marks the active excess proton on
-            a hydronium (H₃O⁺) host.
-          </span>
-        </li>
-        <li>
-          <span className="legend-swatch swatch-plusz" aria-hidden="true" />
-          <span>
-            <strong>Cyan arrow cone</strong>: O-H bond pointing toward <code>+z</code>{' '}
-            (right).
-          </span>
-        </li>
-        <li>
-          <span className="legend-swatch swatch-minusz" aria-hidden="true" />
-          <span>
-            <strong>Rose arrow cone</strong>: O-H bond pointing toward <code>-z</code>{' '}
-            (left).
-          </span>
-        </li>
-        {isFullSystem && (
-          <li>
-            <span className="legend-swatch swatch-cnt" aria-hidden="true" />
-            <span>
-              <strong>Faded grey shell</strong>: CNT(6,6) nanotube (374 C + 24 H caps).
-            </span>
-          </li>
-        )}
-      </ul>
-
-      <dl className="legend-terms">
-        <dt>SCF (Ha)</dt>
-        <dd>Total quantum energy (lower = more stable).</dd>
-        <dt>Dipole (D)</dt>
-        <dd>Charge separation; Z is along the tube axis.</dd>
-        <dt>E_z (a.u.)</dt>
-        <dd>Applied axial electric field (+ or - direction).</dd>
-        <dt>V6 warning</dt>
-        <dd>Shared Zundel O···H+···O state or O-O gap &gt; 3.5 Å.</dd>
-      </dl>
-
-      <p className="legend-controls">
-        Mouse: drag to orbit · scroll to zoom · right-drag to pan.
-      </p>
-
-      <button
-        type="button"
-        className="viewer-btn tour-next-btn legend-tour-btn"
-        onClick={onStartWalkthrough}
-      >
-        Replay walkthrough
-      </button>
-    </aside>
+      <div className="legend-table-wrap">
+        <table className="legend-table">
+          <tbody>
+            <tr>
+              <th>
+                <span className="legend-swatch swatch-ramp" aria-hidden="true" />
+                O₁ → O₁₆
+              </th>
+              <td>Water oxygens (blue → green → orange)</td>
+              <th>
+                <span className="legend-swatch swatch-proton" aria-hidden="true" />
+                H⁺ @ Oₙ
+              </th>
+              <td>Excess proton glow on hydronium host</td>
+              <th>
+                <span className="legend-swatch swatch-plusz" aria-hidden="true" />
+                O-H cones
+              </th>
+              <td>Cyan +z (right) · Rose -z (left)</td>
+            </tr>
+            <tr>
+              <th>
+                <span className="legend-swatch swatch-efield" aria-hidden="true" />
+                E-field / Flow
+              </th>
+              <td>Outer arrows &amp; particles (cyan +z, magenta -z)</td>
+              <th>
+                <span className="legend-swatch swatch-dipole" aria-hidden="true" />
+                Dipole
+              </th>
+              <td>Solid = exact print · softer = interpolated/held</td>
+              <th>
+                <span className="legend-swatch swatch-cnt" aria-hidden="true" />
+                {isFullSystem ? 'CNT / Controls' : 'Controls'}
+              </th>
+              <td>
+                {isFullSystem ? 'Faded shell = C₃₇₄H₂₄ · ' : ''}Sparkline clips
+                early spike · Smooth interpolates
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

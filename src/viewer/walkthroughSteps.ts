@@ -50,7 +50,7 @@ export const WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     id: 'guide-replay',
     target: 'guide',
     title: 'Legend & replay',
-    body: 'Open ? Guide anytime for the color key or to replay this tour.',
+    body: 'Expand the Guide bar above the player anytime for the color key or to replay this tour.',
   },
 ];
 

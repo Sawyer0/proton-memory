@@ -52,6 +52,7 @@ export interface ProtonWireViewerProps {
   readonly onFrameChange?: (frameIndex: number) => void;
   readonly onDisposeReady?: (dispose: () => void) => void;
   readonly onTourTargetChange?: (target: TourTarget | null) => void;
+  readonly replayTourTrigger?: number;
 }
 
 export interface SceneController {

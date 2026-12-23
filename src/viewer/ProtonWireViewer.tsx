@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ViewerHud } from './ViewerHud';
-import { ViewerLegend } from './ViewerLegend';
 import { ViewerWalkthrough } from './ViewerWalkthrough';
 import { buildProtonWireScene } from './sceneBuilder';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
@@ -21,6 +20,7 @@ export function ProtonWireViewer({
   onFrameChange,
   onDisposeReady,
   onTourTargetChange,
+  replayTourTrigger = 0,
 }: ProtonWireViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<SceneController | null>(null);
@@ -32,7 +32,6 @@ export function ProtonWireViewer({
   const [repMode, setRepMode] = useState<RepresentationMode>('atoms_and_bonds');
   const [showArrows, setShowArrows] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
-  const [showGuide, setShowGuide] = useState(false);
   const [fieldOptions, setFieldOptions] = useState<FieldVisualizationOptions>({
     showFieldVectors: false,
     showDipoleVector: false,
@@ -54,11 +53,12 @@ export function ProtonWireViewer({
     setTourOpen(false);
     markWalkthroughSeen();
   }, []);
-  const startTour = useCallback(() => {
-    setShowGuide(false);
-    setTourStep(0);
-    setTourOpen(true);
-  }, []);
+  useEffect(() => {
+    if (replayTourTrigger > 0) {
+      setTourStep(0);
+      setTourOpen(true);
+    }
+  }, [replayTourTrigger]);
 
   const safeIndex =
     frames.length > 0 ? Math.max(0, Math.min(frameIndex, frames.length - 1)) : 0;
@@ -79,7 +79,7 @@ export function ProtonWireViewer({
     const container = containerRef.current;
     if (!container || frames.length === 0) return undefined;
 
-    const controller = buildProtonWireScene(container, displayMode, frames[0]);
+    const controller = buildProtonWireScene(container, displayMode, frames[0], frames);
     controllerRef.current = controller;
     controller.setRepresentation(repMode);
     controller.setShowArrows(showArrows);
@@ -168,7 +168,6 @@ export function ProtonWireViewer({
         repMode={repMode}
         showArrows={showArrows}
         showLabels={showLabels}
-        showGuide={showGuide}
         fieldOptions={fieldOptions}
         activeTourTarget={activeTourTarget}
         isPlaying={isPlaying}
@@ -176,14 +175,12 @@ export function ProtonWireViewer({
         onRepModeChange={setRepMode}
         onToggleArrows={() => setShowArrows((v) => !v)}
         onToggleLabels={() => setShowLabels((v) => !v)}
-        onToggleGuide={() => setShowGuide((v) => !v)}
         onFieldOptionsChange={(opts) => setFieldOptions((prev) => ({ ...prev, ...opts }))}
         onCameraPreset={handleCameraPreset}
         onFrameScrub={handleFrameScrub}
         onTogglePlay={() => setIsPlaying((v) => !v)}
         onSpeedChange={setSpeed}
       />
-      <ViewerLegend open={showGuide} isFullSystem={displayMode === 'full_system'} onClose={() => setShowGuide(false)} onStartWalkthrough={startTour} />
       <ViewerWalkthrough open={tourOpen} stepIndex={tourStep} onStepChange={setTourStep} onFinish={finishTour} />
     </div>
   );

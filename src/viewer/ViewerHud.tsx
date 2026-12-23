@@ -20,7 +20,6 @@ interface ViewerHudProps {
   readonly repMode: RepresentationMode;
   readonly showArrows: boolean;
   readonly showLabels: boolean;
-  readonly showGuide: boolean;
   readonly fieldOptions: FieldVisualizationOptions;
   readonly activeTourTarget: TourTarget | null;
   readonly isPlaying: boolean;
@@ -28,7 +27,6 @@ interface ViewerHudProps {
   readonly onRepModeChange: (mode: RepresentationMode) => void;
   readonly onToggleArrows: () => void;
   readonly onToggleLabels: () => void;
-  readonly onToggleGuide: () => void;
   readonly onFieldOptionsChange: (options: Partial<FieldVisualizationOptions>) => void;
   readonly onCameraPreset: (preset: CameraPreset) => void;
   readonly onFrameScrub: (nextIndex: number) => void;
@@ -38,8 +36,8 @@ interface ViewerHudProps {
 
 export function ViewerHud({
   frame, frames, frameIndex, totalFrames, showWaterOnlyBadge, isPartialOrUnconverged,
-  repMode, showArrows, showLabels, showGuide, fieldOptions, activeTourTarget, isPlaying, speed,
-  onRepModeChange, onToggleArrows, onToggleLabels, onToggleGuide, onFieldOptionsChange,
+  repMode, showArrows, showLabels, fieldOptions, activeTourTarget, isPlaying, speed,
+  onRepModeChange, onToggleArrows, onToggleLabels, onFieldOptionsChange,
   onCameraPreset, onFrameScrub, onTogglePlay, onSpeedChange,
 }: ViewerHudProps) {
   const hostIdx = frame.proton?.hostOxygenIndex;
@@ -100,7 +98,6 @@ export function ViewerHud({
         <div className="viewer-control-group" role="group" aria-label="Overlays">
           <button type="button" className="viewer-btn" data-active={showArrows} onClick={onToggleArrows}>Arrows</button>
           <button type="button" className="viewer-btn" data-active={showLabels} onClick={onToggleLabels}>Labels</button>
-          <button type="button" className="viewer-btn" data-active={showGuide} data-tour-active={activeTourTarget === 'guide'} onClick={onToggleGuide}>?</button>
         </div>
 
         <div className="viewer-control-group" role="group" aria-label="Field viz">

@@ -37,6 +37,11 @@ body,
   gap: 24px;
   animation: fadeSlideIn 480ms cubic-bezier(0.4, 0, 0.2, 1);
 }
+.app-shell[data-state='ready'] { padding: 12px 16px; gap: 10px; }
+@media (min-width: 769px) {
+  .app-shell[data-state='ready'] { height: 100dvh; overflow: hidden; }
+  .placeholder-main[data-state='ready'] { min-height: 0; overflow: hidden; }
+}
 
 .app-header {
   display: flex;
@@ -76,6 +81,7 @@ body,
 .state-pill[data-state='ready'] { color: var(--ok); border-color: rgba(52, 211, 153, 0.35); }
 
 .placeholder-main { flex: 1; display: flex; align-items: center; justify-content: center; }
+.placeholder-main[data-state='ready'] { align-items: stretch; }
 
 .placeholder-card {
   width: 100%;
