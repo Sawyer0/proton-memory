@@ -175,7 +175,7 @@ export function ProtonWireViewer({
   }
 
   return (
-    <div className="proton-viewer-root" aria-label="CNT(6,6) Proton-Wire 3D Viewer">
+    <div className="proton-viewer-root" aria-label="ProtonViz">
       <div ref={containerRef} className="proton-viewer-canvas" />
       <ViewerHud
         frame={activeFrame}

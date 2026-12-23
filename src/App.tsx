@@ -112,7 +112,7 @@ export function App() {
     <div className="app-shell">
       <header className="app-header">
         <div>
-          <h1 className="app-title">CNT(6,6) Proton-Wire 3D Viewer</h1>
+          <h1 className="app-title">ProtonViz</h1>
         </div>
       </header>
 
