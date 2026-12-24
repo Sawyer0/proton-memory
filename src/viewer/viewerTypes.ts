@@ -5,9 +5,9 @@ export type RepresentationMode = 'atoms' | 'bonds' | 'atoms_and_bonds';
 
 export type CameraPreset = 'axial' | 'side' | 'proton';
 
-export type PlaybackSpeed = 0.25 | 0.5 | 1;
+export type PlaybackSpeed = 0.1 | 0.25 | 0.5 | 1;
 
-export const PLAYBACK_SPEEDS: readonly PlaybackSpeed[] = [0.25, 0.5, 1];
+export const PLAYBACK_SPEEDS: readonly PlaybackSpeed[] = [0.1, 0.25, 0.5, 1];
 
 export const MILESTONE_OXYGENS: readonly number[] = [5, 8, 12];
 
@@ -18,6 +18,7 @@ export interface FieldVisualizationOptions {
   readonly showDipoleVector: boolean;
   readonly showFieldParticles: boolean;
   readonly showDriftVectors?: boolean;
+  readonly showThermalField?: boolean;
   readonly enableInterpolation: boolean;
 }
 

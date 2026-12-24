@@ -8,6 +8,7 @@ import { createSceneLabelsManager } from './sceneLabels';
 import { createSceneMeshesManager } from './sceneMeshes';
 import { createSelectiveBloomPipeline } from './selectiveBloom';
 import { createThermalDriftVisuals } from './thermalDriftVisuals';
+import { createThermalFieldVisuals } from './thermalFieldVisuals';
 import { computeCameraPose } from './viewerMath';
 import type {
   CameraPreset,
@@ -63,7 +64,8 @@ export function buildProtonWireScene(
   const dipoleVisual = createDipoleVectorVisual(scene, initialFrame, allFrames);
   const particles = createFieldParticleSystem(scene);
   const driftVisuals = createThermalDriftVisuals(scene, initialFrame);
-  const fieldOptions: FieldVisualizationOptions = { showFieldVectors: false, showDipoleVector: false, showFieldParticles: false, showDriftVectors: false, enableInterpolation: false };
+  const thermalField = createThermalFieldVisuals(scene, initialFrame);
+  const fieldOptions: FieldVisualizationOptions = { showFieldVectors: false, showDipoleVector: false, showFieldParticles: false, showDriftVectors: false, showThermalField: false, enableInterpolation: false };
 
   meshes.update(initialFrame);
   labels.update(initialFrame);
@@ -124,6 +126,7 @@ export function buildProtonWireScene(
 
     controls.update();
     fieldVisuals.animate(playing ? deltaTime : 0);
+    thermalField.animate(playing ? deltaTime : 0);
     particles.update(currentFrame, playing ? deltaTime : 0);
     bloom.render();
     labels.renderer.render(scene, camera);
@@ -138,6 +141,7 @@ export function buildProtonWireScene(
     fieldVisuals.update(frame);
     dipoleVisual.update(frame);
     driftVisuals.update(frame);
+    thermalField.update(frame);
   };
 
   const setRepresentation = (mode: RepresentationMode): void => { if (!disposed) meshes.setRepresentation(mode); };
@@ -152,6 +156,7 @@ export function buildProtonWireScene(
     dipoleVisual.setVisible(fieldOptions.showDipoleVector);
     particles.setVisible(fieldOptions.showFieldParticles);
     driftVisuals.setVisible(Boolean(fieldOptions.showDriftVectors));
+    thermalField.setVisible(Boolean(fieldOptions.showThermalField));
   };
 
   const applyCameraPreset = (preset: CameraPreset, frame: SimulationFrame): void => {
@@ -175,6 +180,7 @@ export function buildProtonWireScene(
     dipoleVisual.dispose();
     particles.dispose();
     driftVisuals.dispose();
+    thermalField.dispose();
     scene.remove(ambientLight, keyLight, rimLight);
     renderer.dispose();
     renderer.domElement.remove();

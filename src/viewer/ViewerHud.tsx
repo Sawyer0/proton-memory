@@ -7,7 +7,6 @@ import {
   computeWaterRmsd,
   isElectronicEnergySeries,
 } from './protonGeometryMetrics';
-import { isMilestoneOxygen } from './viewerMath';
 import {
   PLAYBACK_SPEEDS,
   type CameraPreset,
@@ -31,6 +30,8 @@ interface ViewerHudProps {
   readonly hasFieldData: boolean;
   readonly hasDipoleData: boolean;
   readonly hasDriftData: boolean;
+  readonly hasThermalData: boolean;
+  readonly temperatureK?: number;
   readonly activeTourTarget: TourTarget | null;
   readonly isPlaying: boolean;
   readonly speed: PlaybackSpeed;
@@ -46,12 +47,10 @@ interface ViewerHudProps {
 
 export function ViewerHud({
   frame, frames, frameIndex, totalFrames, showWaterOnlyBadge, isPartialOrUnconverged,
-  repMode, showArrows, showLabels, fieldOptions, hasFieldData, hasDipoleData, hasDriftData, activeTourTarget, isPlaying, speed,
+  repMode, showArrows, showLabels, fieldOptions, hasFieldData, hasDipoleData, hasDriftData, hasThermalData, temperatureK, activeTourTarget, isPlaying, speed,
   onRepModeChange, onToggleArrows, onToggleLabels, onFieldOptionsChange,
   onCameraPreset, onFrameScrub, onTogglePlay, onSpeedChange,
 }: ViewerHudProps) {
-  const hostIdx = frame.proton?.hostOxygenIndex;
-  const milestoneActive = isMilestoneOxygen(hostIdx);
   const isElectronic = isElectronicEnergySeries(frames);
   const energyUnit = isElectronic ? 'Ha' : 'kcal/mol';
   const deltaEKcal = computeDeltaEKcal(frames, frameIndex);
@@ -66,11 +65,6 @@ export function ViewerHud({
         )}
         {showWaterOnlyBadge && (
           <span className="viewer-badge viewer-badge-water">49 atoms</span>
-        )}
-        {milestoneActive && hostIdx !== undefined && (
-          <span className="viewer-badge viewer-badge-milestone">
-            H⁺ @ O<sub>{hostIdx}</sub>
-          </span>
         )}
       </div>
 
@@ -97,9 +91,10 @@ export function ViewerHud({
             )}
           </div>
         )}
-        {(hasDriftData || frame.gnorm !== undefined) && (
+        {(hasDriftData || frame.gnorm !== undefined || temperatureK !== undefined) && (
           <div className="readout-row">
-            {hasDriftData && <span>Drift {drift.rmsd.toFixed(2)} Å RMSD</span>}
+            {hasDriftData && <span>Drift {drift.rmsd.toFixed(2)} Å RMSD{temperatureK ? ` · ${temperatureK} K` : ''}</span>}
+            {!hasDriftData && temperatureK !== undefined && <span>{temperatureK} K MD</span>}
             {frame.gnorm !== undefined && <span>gnorm {frame.gnorm.toFixed(3)}</span>}
           </div>
         )}
@@ -110,13 +105,7 @@ export function ViewerHud({
       <div className="viewer-controls-right" data-tour-active={activeTourTarget === 'controls'}>
         <div className="viewer-control-group" role="group" aria-label="Representation">
           {(['atoms', 'bonds', 'atoms_and_bonds'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className="viewer-btn"
-              data-active={repMode === mode}
-              onClick={() => onRepModeChange(mode)}
-            >
+            <button key={mode} type="button" className="viewer-btn" data-active={repMode === mode} onClick={() => onRepModeChange(mode)}>
               {mode === 'atoms' ? 'Atoms' : mode === 'bonds' ? 'Bonds' : 'Both'}
             </button>
           ))}
@@ -132,42 +121,20 @@ export function ViewerHud({
           <button type="button" className="viewer-btn" data-active={showArrows} onClick={onToggleArrows}>Arrows</button>
           <button type="button" className="viewer-btn" data-active={showLabels} onClick={onToggleLabels}>Labels</button>
           {hasDriftData && (
-            <button
-              type="button"
-              className="viewer-btn"
-              data-active={Boolean(fieldOptions.showDriftVectors)}
-              onClick={() => onFieldOptionsChange({ showDriftVectors: !fieldOptions.showDriftVectors })}
-              title="Show water-oxygen thermal drift from Frame 0"
-            >
-              Drift
-            </button>
+            <button type="button" className="viewer-btn" data-active={Boolean(fieldOptions.showDriftVectors)} onClick={() => onFieldOptionsChange({ showDriftVectors: !fieldOptions.showDriftVectors })} title="Show water-oxygen thermal drift from Frame 0">Drift</button>
           )}
         </div>
 
-        {(hasFieldData || hasDipoleData) && (
+        {(hasFieldData || hasDipoleData || hasThermalData) && (
           <div className="viewer-control-group" role="group" aria-label="Field viz">
             {hasFieldData && (
-              <button
-                type="button"
-                className="viewer-btn"
-                data-active={fieldOptions.showFieldVectors || fieldOptions.showFieldParticles}
-                onClick={() => {
-                  const next = !(fieldOptions.showFieldVectors || fieldOptions.showFieldParticles);
-                  onFieldOptionsChange({ showFieldVectors: next, showFieldParticles: next });
-                }}
-              >
-                E-field
-              </button>
+              <button type="button" className="viewer-btn" data-active={fieldOptions.showFieldVectors || fieldOptions.showFieldParticles} onClick={() => { const next = !(fieldOptions.showFieldVectors || fieldOptions.showFieldParticles); onFieldOptionsChange({ showFieldVectors: next, showFieldParticles: next }); }}>E-field</button>
+            )}
+            {hasThermalData && (
+              <button type="button" className="viewer-btn" data-active={Boolean(fieldOptions.showThermalField)} onClick={() => onFieldOptionsChange({ showThermalField: !fieldOptions.showThermalField })} title={temperatureK ? `${temperatureK} K thermal agitation` : 'Thermal agitation'}>Thermal</button>
             )}
             {hasDipoleData && (
-              <button
-                type="button"
-                className="viewer-btn"
-                data-active={fieldOptions.showDipoleVector}
-                onClick={() => onFieldOptionsChange({ showDipoleVector: !fieldOptions.showDipoleVector })}
-              >
-                Dipole
-              </button>
+              <button type="button" className="viewer-btn" data-active={fieldOptions.showDipoleVector} onClick={() => onFieldOptionsChange({ showDipoleVector: !fieldOptions.showDipoleVector })}>Dipole</button>
             )}
           </div>
         )}

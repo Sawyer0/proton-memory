@@ -68,6 +68,9 @@
 
 .viewer-speed-select {
   height: var(--control-h-sm);
+  min-width: 62px;
+  text-align: center;
+  text-align-last: center;
   background: #1e293b;
   color: #e2e8f0;
   border: 1px solid rgba(148, 163, 184, 0.35);

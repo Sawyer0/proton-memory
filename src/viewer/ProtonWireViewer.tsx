@@ -5,6 +5,7 @@ import { buildProtonWireScene } from './sceneBuilder';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import { useViewerPlayback } from './useViewerPlayback';
 import { computeWaterRmsd } from './protonGeometryMetrics';
+import { detectThermalRun } from './thermalFieldVisuals';
 import './viewerControls.css';
 import './viewerEffects.css';
 import './viewerGuide.css';
@@ -26,8 +27,10 @@ export function ProtonWireViewer({
   const [repMode, setRepMode] = useState<RepresentationMode>('atoms_and_bonds');
   const [showArrows, setShowArrows] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
+  const hasDriftData = useMemo(() => frames.length > 1 && frames.some((f) => computeWaterRmsd(frames[0], f).maxDrift > 0.1), [frames]);
+  const thermalInfo = useMemo(() => detectThermalRun(frames), [frames]);
   const [fieldOptions, setFieldOptions] = useState<FieldVisualizationOptions>({
-    showFieldVectors: true, showDipoleVector: false, showFieldParticles: true, showDriftVectors: false, enableInterpolation: true,
+    showFieldVectors: true, showDipoleVector: false, showFieldParticles: true, showDriftVectors: false, showThermalField: thermalInfo.isThermal, enableInterpolation: true,
   });
   const [tourOpen, setTourOpen] = useState(() => !hasSeenWalkthrough());
   const [tourStep, setTourStep] = useState(0);
@@ -57,7 +60,6 @@ export function ProtonWireViewer({
   const showWaterOnlyBadge = Boolean(isWaterOnly || displayMode === 'water_only');
   const hasFieldData = useMemo(() => frames.some((f) => Math.abs(f.electricFieldZ ?? 0) >= 0.0001), [frames]);
   const hasDipoleData = useMemo(() => frames.some((f) => f.dipoleDebye !== undefined && f.dipoleDebye.total >= 0.1), [frames]);
-  const hasDriftData = useMemo(() => frames.length > 1 && frames.some((f) => computeWaterRmsd(frames[0], f).maxDrift > 0.1), [frames]);
 
   const disposeScene = useCallback(() => {
     setIsPlaying(false);
@@ -168,6 +170,8 @@ export function ProtonWireViewer({
         hasFieldData={hasFieldData}
         hasDipoleData={hasDipoleData}
         hasDriftData={hasDriftData}
+        hasThermalData={thermalInfo.isThermal}
+        temperatureK={thermalInfo.temperatureK}
         activeTourTarget={activeTourTarget}
         isPlaying={isPlaying}
         speed={speed}
