@@ -40,10 +40,12 @@ export function parseXyzAtomCount(
 
 export function parseXyzCommentMetadata(comment: string): {
   energyHartree?: number;
+  gnorm?: number;
   rawFieldHeader?: string;
   electricFieldZ?: number;
 } {
   let energyHartree: number | undefined;
+  let gnorm: number | undefined;
 
   const scfMatch = comment.match(
     /SCF\s+Done:\s*E\([^)]*\)\s*=\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/i,
@@ -60,9 +62,16 @@ export function parseXyzCommentMetadata(comment: string): {
     }
   }
 
+  const gnormMatch = comment.match(/(?:^|[\s,;])gnorm\s*[:=]\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/i);
+  if (gnormMatch) {
+    const parsedGnorm = Number(gnormMatch[1]);
+    if (Number.isFinite(parsedGnorm)) gnorm = parsedGnorm;
+  }
+
   const field = parseFieldHeader(comment);
   return {
     ...(energyHartree !== undefined ? { energyHartree } : {}),
+    ...(gnorm !== undefined ? { gnorm } : {}),
     ...(field ?? {}),
   };
 }

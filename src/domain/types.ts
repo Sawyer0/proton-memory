@@ -43,7 +43,8 @@ export interface SimulationFrame {
   readonly sourceFileName: string;
   readonly localStepIndex: number;     // step/frame index within source file
   readonly atoms: readonly AtomRecord[];
-  readonly energyHartree?: number;     // SCF Done energy (Gaussian .log)
+  readonly energyHartree?: number;     // SCF Done energy (Gaussian .log) or xTB energy
+  readonly gnorm?: number;             // Gradient norm from xTB comment lines
   readonly dipoleDebye?: {
     readonly x: number;
     readonly y: number;

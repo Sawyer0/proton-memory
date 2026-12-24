@@ -101,8 +101,8 @@ export function computeCameraPose(
     }
   }
 
-  // 'side' profile (default full longitudinal view)
-  const dist = Math.max(spanZ * 1.1, radiusXY * 3.5);
+  // 'side' profile (default full longitudinal view with extra margin for MD thermal drift)
+  const dist = Math.max(spanZ * 1.32, radiusXY * 3.8);
   return {
     position: { x: center.x + dist, y: center.y + dist * 0.14, z: center.z },
     target: center,

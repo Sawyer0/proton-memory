@@ -1,5 +1,12 @@
 import type { SimulationFrame } from '../domain/types';
 import { EnergySparkline } from './EnergySparkline';
+import { ProtonHopTrace } from './ProtonHopTrace';
+import {
+  computeActiveProtonDistances,
+  computeDeltaEKcal,
+  computeWaterRmsd,
+  isElectronicEnergySeries,
+} from './protonGeometryMetrics';
 import { isMilestoneOxygen } from './viewerMath';
 import {
   PLAYBACK_SPEEDS,
@@ -23,6 +30,7 @@ interface ViewerHudProps {
   readonly fieldOptions: FieldVisualizationOptions;
   readonly hasFieldData: boolean;
   readonly hasDipoleData: boolean;
+  readonly hasDriftData: boolean;
   readonly activeTourTarget: TourTarget | null;
   readonly isPlaying: boolean;
   readonly speed: PlaybackSpeed;
@@ -38,12 +46,17 @@ interface ViewerHudProps {
 
 export function ViewerHud({
   frame, frames, frameIndex, totalFrames, showWaterOnlyBadge, isPartialOrUnconverged,
-  repMode, showArrows, showLabels, fieldOptions, hasFieldData, hasDipoleData, activeTourTarget, isPlaying, speed,
+  repMode, showArrows, showLabels, fieldOptions, hasFieldData, hasDipoleData, hasDriftData, activeTourTarget, isPlaying, speed,
   onRepModeChange, onToggleArrows, onToggleLabels, onFieldOptionsChange,
   onCameraPreset, onFrameScrub, onTogglePlay, onSpeedChange,
 }: ViewerHudProps) {
   const hostIdx = frame.proton?.hostOxygenIndex;
   const milestoneActive = isMilestoneOxygen(hostIdx);
+  const isElectronic = isElectronicEnergySeries(frames);
+  const energyUnit = isElectronic ? 'Ha' : 'kcal/mol';
+  const deltaEKcal = computeDeltaEKcal(frames, frameIndex);
+  const protonDists = computeActiveProtonDistances(frame);
+  const drift = computeWaterRmsd(frames[0], frame);
 
   return (
     <>
@@ -65,15 +78,33 @@ export function ViewerHud({
         <div className="readout-row">
           <span>Fr {frameIndex + 1}/{totalFrames}</span>
           {frame.energyHartree !== undefined && (
-            <span>{frame.energyHartree.toFixed(4)} Ha</span>
+            <span>
+              {frame.energyHartree.toFixed(4)} {energyUnit}
+              {deltaEKcal !== undefined && ` (${deltaEKcal >= 0 ? '+' : ''}${deltaEKcal.toFixed(2)} kcal)`}
+            </span>
           )}
         </div>
         {frame.proton && (
           <div className="readout-row">
             <span>O<sub>{frame.proton.hostOxygenIndex}</sub> · +z:{frame.proton.ohPlusZCount} −z:{frame.proton.ohMinusZCount}</span>
+            {protonDists && (
+              <span>
+                O<sub>{protonDists.primaryOxygenIndex}</sub>–H {protonDists.primaryDist.toFixed(2)}
+                {protonDists.secondaryOxygenIndex !== undefined && protonDists.secondaryDist !== undefined
+                  ? <> · O<sub>{protonDists.secondaryOxygenIndex}</sub> {protonDists.secondaryDist.toFixed(2)} Å</>
+                  : ' Å'}
+              </span>
+            )}
+          </div>
+        )}
+        {(hasDriftData || frame.gnorm !== undefined) && (
+          <div className="readout-row">
+            {hasDriftData && <span>Drift {drift.rmsd.toFixed(2)} Å RMSD</span>}
+            {frame.gnorm !== undefined && <span>gnorm {frame.gnorm.toFixed(3)}</span>}
           </div>
         )}
         <EnergySparkline frames={frames} currentIndex={frameIndex} />
+        <ProtonHopTrace frames={frames} currentIndex={frameIndex} onSelectFrame={onFrameScrub} />
       </aside>
 
       <div className="viewer-controls-right" data-tour-active={activeTourTarget === 'controls'}>
@@ -100,6 +131,17 @@ export function ViewerHud({
         <div className="viewer-control-group" role="group" aria-label="Overlays">
           <button type="button" className="viewer-btn" data-active={showArrows} onClick={onToggleArrows}>Arrows</button>
           <button type="button" className="viewer-btn" data-active={showLabels} onClick={onToggleLabels}>Labels</button>
+          {hasDriftData && (
+            <button
+              type="button"
+              className="viewer-btn"
+              data-active={Boolean(fieldOptions.showDriftVectors)}
+              onClick={() => onFieldOptionsChange({ showDriftVectors: !fieldOptions.showDriftVectors })}
+              title="Show water-oxygen thermal drift from Frame 0"
+            >
+              Drift
+            </button>
+          )}
         </div>
 
         {(hasFieldData || hasDipoleData) && (

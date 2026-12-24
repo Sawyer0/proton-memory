@@ -29,7 +29,8 @@ export function computeEnergyScale(energies: readonly number[]): EnergyScale {
 
   const p90Idx = Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * 0.9));
   const p90 = sorted[p90Idx];
-  const clipped = rawMax - p90 > (p90 - rawMin) * 0.5 && p90 > rawMin;
+  // Require a strong outlier spike (>3x the core range) so real scan/barrier curves stay unclipped.
+  const clipped = rawMax - p90 > (p90 - rawMin) * 3.0 && p90 > rawMin;
 
   return {
     min: rawMin,
@@ -92,6 +93,7 @@ export function EnergySparkline({
       data-clipped={clipped}
       aria-label="Energy plot"
     >
+      <text x={width - padX - 1} y={padY + 6} textAnchor="end" fill="rgba(148, 163, 184, 0.72)" fontSize="9" fontWeight="600">E</text>
       <title>
         {clipped
           ? 'SCF energy (early spike clipped so relaxation curve stays visible)'

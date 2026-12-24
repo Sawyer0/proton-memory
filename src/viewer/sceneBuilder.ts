@@ -7,6 +7,7 @@ import { createFieldParticleSystem } from './fieldParticles';
 import { createSceneLabelsManager } from './sceneLabels';
 import { createSceneMeshesManager } from './sceneMeshes';
 import { createSelectiveBloomPipeline } from './selectiveBloom';
+import { createThermalDriftVisuals } from './thermalDriftVisuals';
 import { computeCameraPose } from './viewerMath';
 import type {
   CameraPreset,
@@ -61,13 +62,8 @@ export function buildProtonWireScene(
   const fieldVisuals = createElectricFieldVisuals(scene, initialFrame);
   const dipoleVisual = createDipoleVectorVisual(scene, initialFrame, allFrames);
   const particles = createFieldParticleSystem(scene);
-
-  const fieldOptions: FieldVisualizationOptions = {
-    showFieldVectors: false,
-    showDipoleVector: false,
-    showFieldParticles: false,
-    enableInterpolation: false,
-  };
+  const driftVisuals = createThermalDriftVisuals(scene, initialFrame);
+  const fieldOptions: FieldVisualizationOptions = { showFieldVectors: false, showDipoleVector: false, showFieldParticles: false, showDriftVectors: false, enableInterpolation: false };
 
   meshes.update(initialFrame);
   labels.update(initialFrame);
@@ -141,6 +137,7 @@ export function buildProtonWireScene(
     labels.update(frame);
     fieldVisuals.update(frame);
     dipoleVisual.update(frame);
+    driftVisuals.update(frame);
   };
 
   const setRepresentation = (mode: RepresentationMode): void => { if (!disposed) meshes.setRepresentation(mode); };
@@ -154,6 +151,7 @@ export function buildProtonWireScene(
     fieldVisuals.setVisible(fieldOptions.showFieldVectors);
     dipoleVisual.setVisible(fieldOptions.showDipoleVector);
     particles.setVisible(fieldOptions.showFieldParticles);
+    driftVisuals.setVisible(Boolean(fieldOptions.showDriftVectors));
   };
 
   const applyCameraPreset = (preset: CameraPreset, frame: SimulationFrame): void => {
@@ -176,6 +174,7 @@ export function buildProtonWireScene(
     fieldVisuals.dispose();
     dipoleVisual.dispose();
     particles.dispose();
+    driftVisuals.dispose();
     scene.remove(ambientLight, keyLight, rimLight);
     renderer.dispose();
     renderer.domElement.remove();

@@ -4,6 +4,7 @@ import { ViewerWalkthrough } from './ViewerWalkthrough';
 import { buildProtonWireScene } from './sceneBuilder';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import { useViewerPlayback } from './useViewerPlayback';
+import { computeWaterRmsd } from './protonGeometryMetrics';
 import './viewerControls.css';
 import './viewerEffects.css';
 import './viewerGuide.css';
@@ -26,15 +27,12 @@ export function ProtonWireViewer({
   const [showArrows, setShowArrows] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [fieldOptions, setFieldOptions] = useState<FieldVisualizationOptions>({
-    showFieldVectors: true,
-    showDipoleVector: false,
-    showFieldParticles: true,
-    enableInterpolation: true,
+    showFieldVectors: true, showDipoleVector: false, showFieldParticles: true, showDriftVectors: false, enableInterpolation: true,
   });
   const [tourOpen, setTourOpen] = useState(() => !hasSeenWalkthrough());
   const [tourStep, setTourStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+  const [speed, setSpeed] = useState<PlaybackSpeed>(0.5);
 
   const activeTourTarget = tourOpen ? WALKTHROUGH_STEPS[tourStep]?.target ?? null : null;
   useEffect(() => {
@@ -59,6 +57,7 @@ export function ProtonWireViewer({
   const showWaterOnlyBadge = Boolean(isWaterOnly || displayMode === 'water_only');
   const hasFieldData = useMemo(() => frames.some((f) => Math.abs(f.electricFieldZ ?? 0) >= 0.0001), [frames]);
   const hasDipoleData = useMemo(() => frames.some((f) => f.dipoleDebye !== undefined && f.dipoleDebye.total >= 0.1), [frames]);
+  const hasDriftData = useMemo(() => frames.length > 1 && frames.some((f) => computeWaterRmsd(frames[0], f).maxDrift > 0.1), [frames]);
 
   const disposeScene = useCallback(() => {
     setIsPlaying(false);
@@ -168,6 +167,7 @@ export function ProtonWireViewer({
         fieldOptions={fieldOptions}
         hasFieldData={hasFieldData}
         hasDipoleData={hasDipoleData}
+        hasDriftData={hasDriftData}
         activeTourTarget={activeTourTarget}
         isPlaying={isPlaying}
         speed={speed}
